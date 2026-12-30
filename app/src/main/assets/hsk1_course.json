@@ -1,0 +1,321 @@
+{
+  "level": "HSK 1",
+  "version": "HSK 3.0",
+  "lessons": [
+    {
+      "id": "lesson_2",
+      "lessonNumber": 2,
+      "titleHanzi": "我叫李文",
+      "titlePinyin": "Wǒ jiào Lǐ Wén",
+      "titleVi": "Tôi tên là Lý Văn",
+      "vocabularies": [
+        {
+          "id": "l2_v1",
+          "hanzi": "我",
+          "hanViet": "Ngã",
+          "pinyin": "wǒ",
+          "meaningVi": "Tôi, tớ, mình",
+          "exampleHanzi": "我叫李文。",
+          "examplePinyin": "Wǒ jiào Lǐ Wén.",
+          "exampleVi": "Tôi tên là Lý Văn."
+        },
+        {
+          "id": "l2_v2",
+          "hanzi": "叫",
+          "hanViet": "Khiếu",
+          "pinyin": "jiào",
+          "meaningVi": "Tên là, gọi là",
+          "exampleHanzi": "你叫什么名字？",
+          "examplePinyin": "Nǐ jiào shénme míngzi?",
+          "exampleVi": "Bạn tên là gì?"
+        },
+        {
+          "id": "l2_v3",
+          "hanzi": "什么",
+          "hanViet": "Thậm ma",
+          "pinyin": "shénme",
+          "meaningVi": "Cái gì, gì",
+          "exampleHanzi": "这是什么？",
+          "examplePinyin": "Zhè shì shénme?",
+          "exampleVi": "Đây là cái gì?"
+        },
+        {
+          "id": "l2_v4",
+          "hanzi": "名字",
+          "hanViet": "Danh tự",
+          "pinyin": "míngzi",
+          "meaningVi": "Tên, họ tên",
+          "exampleHanzi": "我的名字叫李文。",
+          "examplePinyin": "Wǒ de míngzi jiào Lǐ Wén.",
+          "exampleVi": "Tên của tôi là Lý Văn."
+        },
+        {
+          "id": "l2_v5",
+          "hanzi": "高兴",
+          "hanViet": "Cao hứng",
+          "pinyin": "gāoxìng",
+          "meaningVi": "Vui vẻ, phấn khởi",
+          "exampleHanzi": "认识你我很高兴。",
+          "examplePinyin": "Rènshi nǐ wǒ hěn gāoxìng.",
+          "exampleVi": "Quen biết bạn tôi rất vui."
+        },
+        {
+          "id": "l2_v6",
+          "hanzi": "认识",
+          "hanViet": "Nhận thức",
+          "pinyin": "rènshi",
+          "meaningVi": "Quen biết, làm quen",
+          "exampleHanzi": "很高兴认识你。",
+          "examplePinyin": "Hěn gāoxìng rènshi nǐ.",
+          "exampleVi": "Rất vui được làm quen với bạn."
+        }
+      ],
+      "grammars": [
+        {
+          "id": "l2_g1",
+          "code": "NP 2.1",
+          "titleHanzi": "动词「叫」",
+          "titleVi": "Động từ 「叫」 (tên là / gọi là)",
+          "formula": "Chủ ngữ + 叫 + Tên / Họ tên",
+          "meaning": "Dùng để giới thiệu tên riêng hoặc họ tên đầy đủ của người nói và người khác.",
+          "notes": "Khi hỏi tên dùng mẫu câu 「你叫什么名字？」, không thêm trợ từ 「吗」 ở cuối câu vì đã có từ nghi vấn 「什么」.",
+          "commonMistakes": [
+            {
+              "wrong": "你叫什么名字吗？",
+              "right": "你叫什么名字？",
+              "reason": "Trong câu đã có đại từ nghi vấn 「什么」 nên không được dùng thêm trợ từ 「吗」."
+            },
+            {
+              "wrong": "我名字叫李文。",
+              "right": "我叫李文。 / 我的名字叫李文。",
+              "reason": "Dùng trực tiếp đại từ 「我 + 叫 + Tên」 hoặc thêm 「的」 giữa 「我」 và 「名字」."
+            }
+          ],
+          "examples": [
+            {
+              "hanzi": "我叫李文。",
+              "pinyin": "Wǒ jiào Lǐ Wén.",
+              "meaningVi": "Tôi tên là Lý Văn."
+            },
+            {
+              "hanzi": "你叫什么名字？",
+              "pinyin": "Nǐ jiào shénme míngzi?",
+              "meaningVi": "Bạn tên là gì?"
+            },
+            {
+              "hanzi": "他叫王明。",
+              "pinyin": "Tā jiào Wáng Míng.",
+              "meaningVi": "Anh ấy tên là Vương Minh."
+            }
+          ]
+        },
+        {
+          "id": "l2_g2",
+          "code": "NP 2.2",
+          "titleHanzi": "疑问代词「什么」",
+          "titleVi": "Đại từ nghi vấn 「什么」 (cái gì / gì)",
+          "formula": "Chủ ngữ + Động từ + 什么 (+ Danh từ)?",
+          "meaning": "Đặt ở đúng vị trí của thành phần cần hỏi (làm tân ngữ hoặc định ngữ trước danh từ).",
+          "notes": "Khác với tiếng Anh phải đảo từ để hỏi lên đầu câu, trong tiếng Trung 「什么」 giữ nguyên trật tự như câu trần thuật.",
+          "commonMistakes": [
+            {
+              "wrong": "什么你叫名字？",
+              "right": "你叫什么名字？",
+              "reason": "Không đảo 「什么」 lên đầu câu; phải đặt ngay trước danh từ 「名字」 hoặc sau động từ."
+            }
+          ],
+          "examples": [
+            {
+              "hanzi": "你叫什么？",
+              "pinyin": "Nǐ jiào shénme?",
+              "meaningVi": "Bạn tên gì?"
+            },
+            {
+              "hanzi": "这是什么？",
+              "pinyin": "Zhè shì shénme?",
+              "meaningVi": "Đây là cái gì?"
+            }
+          ]
+        }
+      ],
+      "sentenceExercises": [
+        {
+          "id": "l2_s1",
+          "correctTokens": ["我", "叫", "李文", "。"],
+          "correctSentence": "我叫李文。",
+          "pinyin": "Wǒ jiào Lǐ Wén.",
+          "meaningVi": "Tôi tên là Lý Văn."
+        },
+        {
+          "id": "l2_s2",
+          "correctTokens": ["你", "叫", "什么", "名字", "？"],
+          "correctSentence": "你叫什么名字？",
+          "pinyin": "Nǐ jiào shénme míngzi?",
+          "meaningVi": "Bạn tên là gì?"
+        },
+        {
+          "id": "l2_s3",
+          "correctTokens": ["认识", "你", "我", "很", "高兴", "。"],
+          "correctSentence": "认识你我很高兴。",
+          "pinyin": "Rènshi nǐ wǒ hěn gāoxìng.",
+          "meaningVi": "Quen biết bạn tôi rất vui."
+        }
+      ]
+    },
+    {
+      "id": "lesson_3",
+      "lessonNumber": 3,
+      "titleHanzi": "我是中国人",
+      "titlePinyin": "Wǒ shì Zhōngguórén",
+      "titleVi": "Tôi là người Trung Quốc",
+      "vocabularies": [
+        {
+          "id": "l3_v1",
+          "hanzi": "是",
+          "hanViet": "Thị",
+          "pinyin": "shì",
+          "meaningVi": "Là",
+          "exampleHanzi": "我是越南人。",
+          "examplePinyin": "Wǒ shì Yuènánrén.",
+          "exampleVi": "Tôi là người Việt Nam."
+        },
+        {
+          "id": "l3_v2",
+          "hanzi": "中国",
+          "hanViet": "Trung Quốc",
+          "pinyin": "Zhōngguó",
+          "meaningVi": "Trung Quốc",
+          "exampleHanzi": "他是中国人。",
+          "examplePinyin": "Tā shì Zhōngguórén.",
+          "exampleVi": "Anh ấy là người Trung Quốc."
+        },
+        {
+          "id": "l3_v3",
+          "hanzi": "越南",
+          "hanViet": "Việt Nam",
+          "pinyin": "Yuènán",
+          "meaningVi": "Việt Nam",
+          "exampleHanzi": "我来自越南。",
+          "examplePinyin": "Wǒ láizì Yuènán.",
+          "exampleVi": "Tôi đến từ Việt Nam."
+        },
+        {
+          "id": "l3_v4",
+          "hanzi": "老师",
+          "hanViet": "Lão sư",
+          "pinyin": "lǎoshī",
+          "meaningVi": "Giáo viên / Thầy cô",
+          "exampleHanzi": "王老师是中国人。",
+          "examplePinyin": "Wáng lǎoshī shì Zhōngguórén.",
+          "exampleVi": "Thầy/Cô Vương là người Trung Quốc."
+        },
+        {
+          "id": "l3_v5",
+          "hanzi": "学生",
+          "hanViet": "Học sinh",
+          "pinyin": "xuésheng",
+          "meaningVi": "Học sinh / Sinh viên",
+          "exampleHanzi": "我不是老师，我是学生。",
+          "examplePinyin": "Wǒ bú shì lǎoshī, wǒ shì xuésheng.",
+          "exampleVi": "Tôi không phải giáo viên, tôi là học sinh."
+        },
+        {
+          "id": "l3_v6",
+          "hanzi": "吗",
+          "hanViet": null,
+          "pinyin": "ma",
+          "meaningVi": "Không? (trợ từ nghi vấn cuối câu)",
+          "exampleHanzi": "你是学生吗？",
+          "examplePinyin": "Nǐ shì xuésheng ma?",
+          "exampleVi": "Bạn là học sinh phải không?"
+        }
+      ],
+      "grammars": [
+        {
+          "id": "l3_g1",
+          "code": "NP 3.1",
+          "titleHanzi": "「是」字句",
+          "titleVi": "Câu chữ 「是」 (khẳng định & phủ định)",
+          "formula": "Khẳng định: A + 是 + B\nPhủ định: A + 不是 + B",
+          "meaning": "Biểu thị A tương đương hoặc thuộc về danh từ / cụm danh từ B (quốc tịch, nghề nghiệp, thân phận).",
+          "notes": "Phủ định của 「是」 luôn dùng 「不」 (đọc biến điệu 「bú shì」), không dùng 「没」. Không đặt 「是」 trước tính từ đơn thuần như 「高兴」.",
+          "commonMistakes": [
+            {
+              "wrong": "我很高兴是。",
+              "right": "我很高兴。",
+              "reason": "Câu vị ngữ tính từ dùng 「很 + Tính từ」, không thêm 「是」."
+            },
+            {
+              "wrong": "我没是老师。",
+              "right": "我不是老师。",
+              "reason": "Phủ định của động từ 「是」 luôn là 「不是」, không dùng 「没是」."
+            }
+          ],
+          "examples": [
+            {
+              "hanzi": "我是中国人。",
+              "pinyin": "Wǒ shì Zhōngguórén.",
+              "meaningVi": "Tôi là người Trung Quốc."
+            },
+            {
+              "hanzi": "我不是老师，我是学生。",
+              "pinyin": "Wǒ bú shì lǎoshī, wǒ shì xuésheng.",
+              "meaningVi": "Tôi không phải giáo viên, tôi là học sinh."
+            }
+          ]
+        },
+        {
+          "id": "l3_g2",
+          "code": "NP 3.2",
+          "titleHanzi": "疑问助词「吗」",
+          "titleVi": "Câu hỏi Có/Không với trợ từ 「吗」",
+          "formula": "Câu trần thuật + 吗？",
+          "meaning": "Biến một câu khẳng định hoặc phủ định thành câu hỏi Có/Không chỉ bằng cách thêm 「吗」 ở cuối câu.",
+          "notes": "Trợ từ 「吗」 đọc thanh nhẹ (ma). Không dùng 「吗」 chung với các từ nghi vấn như 「什么」, 「谁」, 「哪」.",
+          "commonMistakes": [
+            {
+              "wrong": "你是哪国人吗？",
+              "right": "你是哪国人？ / 你是中国人吗？",
+              "reason": "Câu có đại từ nghi vấn 「哪」 thì bỏ 「吗」; nếu muốn hỏi Có/Không bằng 「吗」 thì nêu rõ quốc tịch."
+            }
+          ],
+          "examples": [
+            {
+              "hanzi": "你是学生吗？",
+              "pinyin": "Nǐ shì xuésheng ma?",
+              "meaningVi": "Bạn là học sinh phải không?"
+            },
+            {
+              "hanzi": "王老师是中国人吗？",
+              "pinyin": "Wáng lǎoshī shì Zhōngguórén ma?",
+              "meaningVi": "Thầy/Cô Vương là người Trung Quốc phải không?"
+            }
+          ]
+        }
+      ],
+      "sentenceExercises": [
+        {
+          "id": "l3_s1",
+          "correctTokens": ["我", "是", "中国人", "。"],
+          "correctSentence": "我是中国人。",
+          "pinyin": "Wǒ shì Zhōngguórén.",
+          "meaningVi": "Tôi là người Trung Quốc."
+        },
+        {
+          "id": "l3_s2",
+          "correctTokens": ["你", "是", "学生", "吗", "？"],
+          "correctSentence": "你是学生吗？",
+          "pinyin": "Nǐ shì xuésheng ma?",
+          "meaningVi": "Bạn là học sinh phải không?"
+        },
+        {
+          "id": "l3_s3",
+          "correctTokens": ["我", "不是", "老师", "，", "我", "是", "学生", "。"],
+          "correctSentence": "我不是老师，我是学生。",
+          "pinyin": "Wǒ bú shì lǎoshī, wǒ shì xuésheng.",
+          "meaningVi": "Tôi không phải giáo viên, tôi là học sinh."
+        }
+      ]
+    }
+  ]
+}

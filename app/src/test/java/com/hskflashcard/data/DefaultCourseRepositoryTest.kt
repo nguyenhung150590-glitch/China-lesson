@@ -1,0 +1,127 @@
+package com.hskflashcard.data
+
+import com.hskflashcard.data.local.CourseDataSource
+import com.hskflashcard.data.local.ProgressStorage
+import com.hskflashcard.data.model.CourseData
+import com.hskflashcard.data.model.CourseProgress
+import com.hskflashcard.data.model.Lesson
+import com.hskflashcard.data.repository.DefaultCourseRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class DefaultCourseRepositoryTest {
+
+    private class FakeCourseDataSource(
+        private val courseData: CourseData,
+    ) : CourseDataSource {
+        var loadCount: Int = 0
+            private set
+
+        override suspend fun loadCourse(): CourseData {
+            loadCount += 1
+            return courseData
+        }
+    }
+
+    private class FakeProgressStorage : ProgressStorage {
+        private val state = MutableStateFlow(CourseProgress())
+
+        override val progress: Flow<CourseProgress> = state
+
+        override suspend fun markVocabLearned(vocabId: String) {
+            state.update { it.copy(learnedVocabIds = it.learnedVocabIds + vocabId) }
+        }
+
+        override suspend fun setGrammarUnderstood(grammarId: String, understood: Boolean) {
+            state.update { current ->
+                val updated = if (understood) {
+                    current.understoodGrammarIds + grammarId
+                } else {
+                    current.understoodGrammarIds - grammarId
+                }
+                current.copy(understoodGrammarIds = updated)
+            }
+        }
+
+        override suspend fun markExerciseCompleted(exerciseId: String) {
+            state.update { it.copy(completedExerciseIds = it.completedExerciseIds + exerciseId) }
+        }
+
+        override suspend fun resetProgress() {
+            state.value = CourseProgress()
+        }
+    }
+
+    private val lesson2 = Lesson(
+        id = "lesson_2",
+        lessonNumber = 2,
+        titleHanzi = "我叫李文",
+        titlePinyin = "Wǒ jiào Lǐ Wén",
+        titleVi = "Tôi tên là Lý Văn",
+    )
+
+    private val sampleCourse = CourseData(
+        level = "HSK 1",
+        version = "HSK 3.0",
+        lessons = listOf(lesson2),
+    )
+
+    @Test
+    fun getCourseDataCachesAfterFirstLoad() = runTest {
+        val dataSource = FakeCourseDataSource(sampleCourse)
+        val repository = DefaultCourseRepository(dataSource, FakeProgressStorage())
+
+        val firstLoad = repository.getCourseData()
+        val secondLoad = repository.getCourseData()
+
+        assertEquals(sampleCourse, firstLoad)
+        assertEquals(sampleCourse, secondLoad)
+        assertEquals(1, dataSource.loadCount)
+    }
+
+    @Test
+    fun getLessonByIdReturnsLessonOrNull() = runTest {
+        val repository = DefaultCourseRepository(
+            FakeCourseDataSource(sampleCourse),
+            FakeProgressStorage(),
+        )
+
+        assertEquals(lesson2, repository.getLessonById("lesson_2"))
+        assertNull(repository.getLessonById("missing"))
+    }
+
+    @Test
+    fun progressMutationsDelegateAndResetCleanly() = runTest {
+        val repository = DefaultCourseRepository(
+            FakeCourseDataSource(sampleCourse),
+            FakeProgressStorage(),
+        )
+
+        assertEquals(CourseProgress(), repository.progress.first())
+
+        repository.markVocabLearned("l2_v1")
+        repository.setGrammarUnderstood("l2_g1", true)
+        repository.markExerciseCompleted("l2_s1")
+
+        assertEquals(
+            CourseProgress(
+                learnedVocabIds = setOf("l2_v1"),
+                understoodGrammarIds = setOf("l2_g1"),
+                completedExerciseIds = setOf("l2_s1"),
+            ),
+            repository.progress.first(),
+        )
+
+        repository.setGrammarUnderstood("l2_g1", false)
+        assertEquals(emptySet<String>(), repository.progress.first().understoodGrammarIds)
+
+        repository.resetProgress()
+        assertEquals(CourseProgress(), repository.progress.first())
+    }
+}

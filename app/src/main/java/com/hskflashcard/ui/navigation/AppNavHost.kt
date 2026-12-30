@@ -1,0 +1,149 @@
+package com.hskflashcard.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.hskflashcard.di.AppContainer
+import com.hskflashcard.ui.exercise.SentenceExerciseScreen
+import com.hskflashcard.ui.exercise.SentenceExerciseViewModel
+import com.hskflashcard.ui.flashcard.FlashcardScreen
+import com.hskflashcard.ui.flashcard.FlashcardViewModel
+import com.hskflashcard.ui.grammar.GrammarScreen
+import com.hskflashcard.ui.grammar.GrammarViewModel
+import com.hskflashcard.ui.home.HomeScreen
+import com.hskflashcard.ui.home.HomeViewModel
+import com.hskflashcard.ui.lesson.LessonDetailScreen
+import com.hskflashcard.ui.lesson.LessonDetailViewModel
+
+@Composable
+fun AppNavHost(
+    appContainer: AppContainer,
+    modifier: Modifier = Modifier,
+    navController: NavHostController = rememberNavController(),
+) {
+    NavHost(
+        navController = navController,
+        startDestination = Screen.Home.route,
+        modifier = modifier,
+    ) {
+        composable(route = Screen.Home.route) {
+            val viewModel: HomeViewModel = viewModel(
+                factory = appContainer.homeViewModelFactory(),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            HomeScreen(
+                uiState = uiState,
+                onLessonClick = { lessonId ->
+                    navController.navigate(Screen.LessonDetail.createRoute(lessonId))
+                },
+                onResetProgress = viewModel::resetProgress,
+            )
+        }
+
+        composable(
+            route = Screen.LessonDetail.route,
+            arguments = listOf(navArgument(Screen.ARG_LESSON_ID) { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val lessonId = backStackEntry.arguments?.getString(Screen.ARG_LESSON_ID).orEmpty()
+            val viewModel: LessonDetailViewModel = viewModel(
+                key = "lesson_detail_$lessonId",
+                factory = appContainer.lessonDetailViewModelFactory(lessonId),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            LessonDetailScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onOpenFlashcards = {
+                    navController.navigate(Screen.Flashcard.createRoute(lessonId))
+                },
+                onOpenGrammar = {
+                    navController.navigate(Screen.Grammar.createRoute(lessonId))
+                },
+                onOpenExercises = {
+                    navController.navigate(Screen.SentenceExercise.createRoute(lessonId))
+                },
+            )
+        }
+
+        composable(
+            route = Screen.Flashcard.route,
+            arguments = listOf(navArgument(Screen.ARG_LESSON_ID) { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val lessonId = backStackEntry.arguments?.getString(Screen.ARG_LESSON_ID).orEmpty()
+            val viewModel: FlashcardViewModel = viewModel(
+                key = "flashcard_$lessonId",
+                factory = appContainer.flashcardViewModelFactory(lessonId),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            FlashcardScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onToggleFlip = viewModel::toggleFlip,
+                onNotRemembered = viewModel::onNotRemembered,
+                onLearned = viewModel::onLearned,
+                onStartReviewAll = viewModel::startReviewAll,
+                onSpeakWordNormal = viewModel::speakCurrentWordNormal,
+                onSpeakWordSlow = viewModel::speakCurrentWordSlow,
+                onSpeakExample = viewModel::speakCurrentExample,
+            )
+        }
+
+        composable(
+            route = Screen.Grammar.route,
+            arguments = listOf(navArgument(Screen.ARG_LESSON_ID) { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val lessonId = backStackEntry.arguments?.getString(Screen.ARG_LESSON_ID).orEmpty()
+            val viewModel: GrammarViewModel = viewModel(
+                key = "grammar_$lessonId",
+                factory = appContainer.grammarViewModelFactory(lessonId),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            GrammarScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onToggleExpanded = viewModel::toggleExpanded,
+                onToggleUnderstood = viewModel::toggleGrammarUnderstood,
+                onSpeakExample = viewModel::speakExample,
+                onSpeakExampleSlow = viewModel::speakExampleSlow,
+            )
+        }
+
+        composable(
+            route = Screen.SentenceExercise.route,
+            arguments = listOf(navArgument(Screen.ARG_LESSON_ID) { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val lessonId = backStackEntry.arguments?.getString(Screen.ARG_LESSON_ID).orEmpty()
+            val viewModel: SentenceExerciseViewModel = viewModel(
+                key = "exercise_$lessonId",
+                factory = appContainer.sentenceExerciseViewModelFactory(lessonId),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            SentenceExerciseScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onSelectToken = viewModel::selectToken,
+                onDeselectToken = viewModel::deselectToken,
+                onCheckAnswer = viewModel::checkAnswer,
+                onRetry = viewModel::retryCurrentExercise,
+                onRevealAnswer = viewModel::revealAnswer,
+                onNextExercise = viewModel::nextExercise,
+                onRestartSession = viewModel::restartSession,
+                onSpeakCorrectSentence = viewModel::speakCorrectSentence,
+                onSpeakCorrectSentenceSlow = viewModel::speakCorrectSentenceSlow,
+            )
+        }
+    }
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clean stacked flashcard motif -->
+    <path
+        android:fillColor="#40FFFFFF"
+        android:pathData="M34,34h40c3.31,0 6,2.69 6,6v32c0,3.31 -2.69,6 -6,6h-40c-3.31,0 -6,-2.69 -6,-6v-32c0,-3.31 2.69,-6 6,-6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,30h40c3.31,0 6,2.69 6,6v32c0,3.31 -2.69,6 -6,6h-40c-3.31,0 -6,-2.69 -6,-6v-32c0,-3.31 2.69,-6 6,-6z" />
+    <!-- Simplified geometric mark inside front card representing a Hanzi character stroke balance -->
+    <path
+        android:fillColor="#B71C1C"
+        android:pathData="M38,43h24v4h-24z" />
+    <path
+        android:fillColor="#B71C1C"
+        android:pathData="M48,37h4v30h-4z" />
+    <path
+        android:fillColor="#B71C1C"
+        android:pathData="M36,54h28v4h-28z" />
+</vector>

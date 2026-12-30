@@ -1,0 +1,244 @@
+package com.hskflashcard.testutil
+
+import com.hskflashcard.audio.TtsSpeaker
+import com.hskflashcard.audio.TtsStatus
+import com.hskflashcard.data.model.CourseData
+import com.hskflashcard.data.model.CourseProgress
+import com.hskflashcard.data.model.GrammarExample
+import com.hskflashcard.data.model.GrammarMistake
+import com.hskflashcard.data.model.GrammarPoint
+import com.hskflashcard.data.model.Lesson
+import com.hskflashcard.data.model.SentenceExercise
+import com.hskflashcard.data.model.VocabWord
+import com.hskflashcard.data.repository.CourseRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+class FakeCourseRepository(
+    private val courseData: CourseData,
+    initialProgress: CourseProgress = CourseProgress(),
+    private val failOnLoad: Exception? = null,
+) : CourseRepository {
+
+    private val progressState = MutableStateFlow(initialProgress)
+
+    var resetCount: Int = 0
+        private set
+
+    override suspend fun getCourseData(): CourseData {
+        failOnLoad?.let { throw it }
+        return courseData
+    }
+
+    override suspend fun getLessonById(lessonId: String): Lesson? {
+        failOnLoad?.let { throw it }
+        return courseData.lessons.firstOrNull { it.id == lessonId }
+    }
+
+    override val progress: Flow<CourseProgress> = progressState
+
+    override suspend fun markVocabLearned(vocabId: String) {
+        progressState.update { it.copy(learnedVocabIds = it.learnedVocabIds + vocabId) }
+    }
+
+    override suspend fun setGrammarUnderstood(grammarId: String, understood: Boolean) {
+        progressState.update { current ->
+            val updated = if (understood) {
+                current.understoodGrammarIds + grammarId
+            } else {
+                current.understoodGrammarIds - grammarId
+            }
+            current.copy(understoodGrammarIds = updated)
+        }
+    }
+
+    override suspend fun markExerciseCompleted(exerciseId: String) {
+        progressState.update { it.copy(completedExerciseIds = it.completedExerciseIds + exerciseId) }
+    }
+
+    override suspend fun resetProgress() {
+        resetCount += 1
+        progressState.value = CourseProgress()
+    }
+}
+
+data class SpokenCall(
+    val text: String,
+    val rate: Float,
+)
+
+class FakeTtsSpeaker(
+    initialStatus: TtsStatus = TtsStatus.READY,
+) : TtsSpeaker {
+
+    private val _status = MutableStateFlow(initialStatus)
+    override val status: StateFlow<TtsStatus> = _status.asStateFlow()
+
+    val spokenCalls = mutableListOf<SpokenCall>()
+    var stopCount: Int = 0
+        private set
+    var releaseCount: Int = 0
+        private set
+
+    fun emitStatus(newStatus: TtsStatus) {
+        _status.value = newStatus
+    }
+
+    override fun speakNormal(text: String) {
+        spokenCalls += SpokenCall(text = text, rate = TtsSpeaker.NORMAL_SPEECH_RATE)
+    }
+
+    override fun speakSlow(text: String) {
+        spokenCalls += SpokenCall(text = text, rate = TtsSpeaker.SLOW_SPEECH_RATE)
+    }
+
+    override fun stop() {
+        stopCount += 1
+    }
+
+    override fun release() {
+        releaseCount += 1
+    }
+}
+
+object TestCourseFixtures {
+    val lesson2 = Lesson(
+        id = "lesson_2",
+        lessonNumber = 2,
+        titleHanzi = "我叫李文",
+        titlePinyin = "Wǒ jiào Lǐ Wén",
+        titleVi = "Tôi tên là Lý Văn",
+        vocabularies = listOf(
+            VocabWord(
+                id = "l2_v1",
+                hanzi = "我",
+                hanViet = "Ngã",
+                pinyin = "wǒ",
+                meaningVi = "Tôi",
+                exampleHanzi = "我叫李文。",
+                examplePinyin = "Wǒ jiào Lǐ Wén.",
+                exampleVi = "Tôi tên là Lý Văn.",
+            ),
+            VocabWord(
+                id = "l2_v2",
+                hanzi = "叫",
+                hanViet = "Khiếu",
+                pinyin = "jiào",
+                meaningVi = "Tên là",
+                exampleHanzi = "你叫什么名字？",
+                examplePinyin = "Nǐ jiào shénme míngzi?",
+                exampleVi = "Bạn tên là gì?",
+            ),
+            VocabWord(
+                id = "l2_v3",
+                hanzi = "名字",
+                hanViet = "Danh tự",
+                pinyin = "míngzi",
+                meaningVi = "Tên",
+                exampleHanzi = "我的名字叫李文。",
+                examplePinyin = "Wǒ de míngzi jiào Lǐ Wén.",
+                exampleVi = "Tên của tôi là Lý Văn.",
+            ),
+        ),
+        grammars = listOf(
+            GrammarPoint(
+                id = "l2_g1",
+                code = "NP 2.1",
+                titleHanzi = "动词「叫」",
+                titleVi = "Động từ 叫",
+                formula = "S + 叫 + Tên",
+                meaning = "Giới thiệu tên",
+                notes = "Không thêm 吗 khi hỏi với 什么",
+                commonMistakes = listOf(
+                    GrammarMistake(
+                        wrong = "你叫什么名字吗？",
+                        right = "你叫什么名字？",
+                        reason = "Đã có 什么 nên bỏ 吗",
+                    ),
+                ),
+                examples = listOf(
+                    GrammarExample("我叫李文。", "Wǒ jiào Lǐ Wén.", "Tôi tên là Lý Văn."),
+                ),
+            ),
+            GrammarPoint(
+                id = "l2_g2",
+                code = "NP 2.2",
+                titleHanzi = "什么",
+                titleVi = "Đại từ nghi vấn 什么",
+                formula = "S + V + 什么?",
+                meaning = "Hỏi cái gì",
+                examples = listOf(
+                    GrammarExample("这是什么？", "Zhè shì shénme?", "Đây là gì?"),
+                ),
+            ),
+        ),
+        sentenceExercises = listOf(
+            SentenceExercise(
+                id = "l2_s1",
+                correctTokens = listOf("我", "叫", "李文", "。"),
+                correctSentence = "我叫李文。",
+                pinyin = "Wǒ jiào Lǐ Wén.",
+                meaningVi = "Tôi tên là Lý Văn.",
+            ),
+            SentenceExercise(
+                id = "l2_s2",
+                correctTokens = listOf("你", "叫", "什么", "？"),
+                correctSentence = "你叫什么？",
+                pinyin = "Nǐ jiào shénme?",
+                meaningVi = "Bạn tên gì?",
+            ),
+        ),
+    )
+
+    val lesson3 = Lesson(
+        id = "lesson_3",
+        lessonNumber = 3,
+        titleHanzi = "我是中国人",
+        titlePinyin = "Wǒ shì Zhōngguórén",
+        titleVi = "Tôi là người Trung Quốc",
+        vocabularies = listOf(
+            VocabWord(
+                id = "l3_v1",
+                hanzi = "是",
+                hanViet = "Thị",
+                pinyin = "shì",
+                meaningVi = "Là",
+                exampleHanzi = "我是学生。",
+                examplePinyin = "Wǒ shì xuésheng.",
+                exampleVi = "Tôi là học sinh.",
+            ),
+        ),
+        grammars = listOf(
+            GrammarPoint(
+                id = "l3_g1",
+                code = "NP 3.1",
+                titleHanzi = "「是」字句",
+                titleVi = "Câu chữ 是",
+                formula = "A + 是 + B",
+                meaning = "Khẳng định",
+                examples = listOf(
+                    GrammarExample("我是中国人。", "Wǒ shì Zhōngguórén.", "Tôi là người Trung Quốc."),
+                ),
+            ),
+        ),
+        sentenceExercises = listOf(
+            SentenceExercise(
+                id = "l3_s1",
+                correctTokens = listOf("我", "不是", "老师", "，", "我", "是", "学生", "。"),
+                correctSentence = "我不是老师，我是学生。",
+                pinyin = "Wǒ bú shì lǎoshī, wǒ shì xuésheng.",
+                meaningVi = "Tôi không phải giáo viên, tôi là học sinh.",
+            ),
+        ),
+    )
+
+    // Intentionally ordered [lesson3, lesson2] to verify sorting by lessonNumber in HomeViewModel.
+    val sampleCourse = CourseData(
+        level = "HSK 1",
+        version = "HSK 3.0",
+        lessons = listOf(lesson3, lesson2),
+    )
+}

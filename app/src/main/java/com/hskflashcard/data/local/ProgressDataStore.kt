@@ -1,0 +1,90 @@
+package com.hskflashcard.data.local
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.hskflashcard.data.model.CourseProgress
+import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
+
+val Context.progressPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "hsk1_course_progress",
+)
+
+interface ProgressStorage {
+    val progress: Flow<CourseProgress>
+
+    suspend fun markVocabLearned(vocabId: String)
+
+    suspend fun setGrammarUnderstood(grammarId: String, understood: Boolean)
+
+    suspend fun markExerciseCompleted(exerciseId: String)
+
+    suspend fun resetProgress()
+}
+
+class ProgressDataStore(
+    private val dataStore: DataStore<Preferences>,
+) : ProgressStorage {
+
+    override val progress: Flow<CourseProgress> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            CourseProgress(
+                learnedVocabIds = preferences[LEARNED_VOCAB_IDS_KEY].orEmpty(),
+                understoodGrammarIds = preferences[UNDERSTOOD_GRAMMAR_IDS_KEY].orEmpty(),
+                completedExerciseIds = preferences[COMPLETED_EXERCISE_IDS_KEY].orEmpty(),
+            )
+        }
+
+    override suspend fun markVocabLearned(vocabId: String) {
+        dataStore.edit { preferences ->
+            preferences[LEARNED_VOCAB_IDS_KEY] =
+                preferences[LEARNED_VOCAB_IDS_KEY].orEmpty() + vocabId
+        }
+    }
+
+    override suspend fun setGrammarUnderstood(grammarId: String, understood: Boolean) {
+        dataStore.edit { preferences ->
+            val current = preferences[UNDERSTOOD_GRAMMAR_IDS_KEY].orEmpty()
+            preferences[UNDERSTOOD_GRAMMAR_IDS_KEY] = if (understood) {
+                current + grammarId
+            } else {
+                current - grammarId
+            }
+        }
+    }
+
+    override suspend fun markExerciseCompleted(exerciseId: String) {
+        dataStore.edit { preferences ->
+            preferences[COMPLETED_EXERCISE_IDS_KEY] =
+                preferences[COMPLETED_EXERCISE_IDS_KEY].orEmpty() + exerciseId
+        }
+    }
+
+    override suspend fun resetProgress() {
+        dataStore.edit { preferences ->
+            preferences.remove(LEARNED_VOCAB_IDS_KEY)
+            preferences.remove(UNDERSTOOD_GRAMMAR_IDS_KEY)
+            preferences.remove(COMPLETED_EXERCISE_IDS_KEY)
+        }
+    }
+
+    companion object {
+        val LEARNED_VOCAB_IDS_KEY = stringSetPreferencesKey("learned_vocab_ids")
+        val UNDERSTOOD_GRAMMAR_IDS_KEY = stringSetPreferencesKey("understood_grammar_ids")
+        val COMPLETED_EXERCISE_IDS_KEY = stringSetPreferencesKey("completed_exercise_ids")
+    }
+}
