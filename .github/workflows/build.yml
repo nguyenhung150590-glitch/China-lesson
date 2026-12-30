@@ -10,6 +10,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -36,3 +38,27 @@ jobs:
           name: app-debug.apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish debug APK to GitHub Release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: latest-debug
+        run: |
+          if gh release view "$TAG_NAME" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" app/build/outputs/apk/debug/app-debug.apk \
+              --repo "${{ github.repository }}" \
+              --clobber
+            gh release edit "$TAG_NAME" \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --title "HSK 1 Flashcard — Latest Debug APK" \
+              --notes "Bản dựng debug tự động từ commit ${{ github.sha }} (toàn bộ unit test đã pass). Tải trực tiếp file app-debug.apk bên dưới để cài trên Android."
+          else
+            gh release create "$TAG_NAME" app/build/outputs/apk/debug/app-debug.apk \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --prerelease \
+              --title "HSK 1 Flashcard — Latest Debug APK" \
+              --notes "Bản dựng debug tự động từ commit ${{ github.sha }} (toàn bộ unit test đã pass). Tải trực tiếp file app-debug.apk bên dưới để cài trên Android."
+          fi
