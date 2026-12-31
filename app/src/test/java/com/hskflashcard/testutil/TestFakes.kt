@@ -12,9 +12,11 @@ import com.hskflashcard.data.model.GrammarExample
 import com.hskflashcard.data.model.GrammarMistake
 import com.hskflashcard.data.model.GrammarPoint
 import com.hskflashcard.data.model.Lesson
+import com.hskflashcard.data.model.RadicalItem
 import com.hskflashcard.data.model.SentenceExercise
 import com.hskflashcard.data.model.SrsRating
 import com.hskflashcard.data.model.VocabWord
+import com.hskflashcard.data.model.WritingBrushMode
 import com.hskflashcard.data.repository.CourseRepository
 import com.hskflashcard.domain.srs.SrsScheduler
 import com.hskflashcard.domain.srs.StreakCalculator
@@ -29,6 +31,9 @@ class FakeCourseRepository(
     private val coursesByLevelId: Map<String, CourseData>,
     initialProgress: CourseProgress = CourseProgress(),
     initialSelectedLevelId: String = CourseLevelCatalog.DEFAULT_LEVEL_ID,
+    private val radicals: List<RadicalItem> = TestCourseFixtures.sampleRadicals,
+    initialWritingStylusOnly: Boolean = false,
+    initialWritingBrushMode: WritingBrushMode = WritingBrushMode.CALLIGRAPHY,
     private val failOnLoad: Exception? = null,
     private val todayEpochDayProvider: () -> Long = { LocalDate.now().toEpochDay() },
 ) : CourseRepository {
@@ -36,18 +41,26 @@ class FakeCourseRepository(
     constructor(
         courseData: CourseData,
         initialProgress: CourseProgress = CourseProgress(),
+        radicals: List<RadicalItem> = TestCourseFixtures.sampleRadicals,
+        initialWritingStylusOnly: Boolean = false,
+        initialWritingBrushMode: WritingBrushMode = WritingBrushMode.CALLIGRAPHY,
         failOnLoad: Exception? = null,
         todayEpochDayProvider: () -> Long = { LocalDate.now().toEpochDay() },
     ) : this(
         coursesByLevelId = mapOf(CourseLevelCatalog.DEFAULT_LEVEL_ID to courseData),
         initialProgress = initialProgress,
         initialSelectedLevelId = CourseLevelCatalog.DEFAULT_LEVEL_ID,
+        radicals = radicals,
+        initialWritingStylusOnly = initialWritingStylusOnly,
+        initialWritingBrushMode = initialWritingBrushMode,
         failOnLoad = failOnLoad,
         todayEpochDayProvider = todayEpochDayProvider,
     )
 
     private val progressState = MutableStateFlow(initialProgress)
     private val selectedLevelState = MutableStateFlow(initialSelectedLevelId)
+    private val writingStylusOnlyState = MutableStateFlow(initialWritingStylusOnly)
+    private val writingBrushModeState = MutableStateFlow(initialWritingBrushMode)
 
     var resetCount: Int = 0
         private set
@@ -61,6 +74,18 @@ class FakeCourseRepository(
     override suspend fun setSelectedLevelId(levelId: String) {
         if (CourseLevelCatalog.findById(levelId) == null) return
         selectedLevelState.value = levelId
+    }
+
+    override val writingStylusOnly: Flow<Boolean> = writingStylusOnlyState
+
+    override suspend fun setWritingStylusOnly(enabled: Boolean) {
+        writingStylusOnlyState.value = enabled
+    }
+
+    override val writingBrushMode: Flow<WritingBrushMode> = writingBrushModeState
+
+    override suspend fun setWritingBrushMode(mode: WritingBrushMode) {
+        writingBrushModeState.value = mode
     }
 
     override suspend fun getCourseLevels(): List<CourseLevelInfo> {
@@ -78,6 +103,11 @@ class FakeCourseRepository(
     override suspend fun getAllAvailableCourses(): List<CourseData> {
         failOnLoad?.let { throw it }
         return CourseLevelCatalog.supportedLevels.mapNotNull { coursesByLevelId[it.id] }
+    }
+
+    override suspend fun getRadicals(): List<RadicalItem> {
+        failOnLoad?.let { throw it }
+        return radicals
     }
 
     override suspend fun getLessonById(lessonId: String): Lesson? {
@@ -384,5 +414,52 @@ object TestCourseFixtures {
         level = "HSK 2",
         version = "HSK 3.0",
         lessons = listOf(hsk2Lesson1),
+    )
+
+    val sampleRadicals = listOf(
+        RadicalItem(
+            id = "rad_01",
+            radical = "亻",
+            variant = "人",
+            pinyin = "rén",
+            hanViet = "Nhân",
+            nameVi = "Bộ Nhân đứng",
+            strokeCount = 2,
+            meaningVi = "Người, liên quan đến con người",
+            exampleChars = listOf("你", "他", "们"),
+        ),
+        RadicalItem(
+            id = "rad_03",
+            radical = "女",
+            variant = null,
+            pinyin = "nǚ",
+            hanViet = "Nữ",
+            nameVi = "Bộ Nữ",
+            strokeCount = 3,
+            meaningVi = "Phụ nữ, nữ giới",
+            exampleChars = listOf("好", "妈"),
+        ),
+        RadicalItem(
+            id = "rad_05",
+            radical = "心",
+            variant = "忄",
+            pinyin = "xīn",
+            hanViet = "Tâm",
+            nameVi = "Bộ Tâm",
+            strokeCount = 4,
+            meaningVi = "Trái tim, tâm trạng",
+            exampleChars = listOf("想", "忙"),
+        ),
+        RadicalItem(
+            id = "rad_10",
+            radical = "水",
+            variant = "氵",
+            pinyin = "shuǐ",
+            hanViet = "Thủy",
+            nameVi = "Bộ Thủy",
+            strokeCount = 4,
+            meaningVi = "Nước, chất lỏng",
+            exampleChars = listOf("汉", "洗"),
+        ),
     )
 }

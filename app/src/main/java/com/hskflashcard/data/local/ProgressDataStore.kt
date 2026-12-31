@@ -3,6 +3,7 @@ package com.hskflashcard.data.local
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -15,6 +16,7 @@ import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.SrsCardState
 import com.hskflashcard.data.model.SrsRating
 import com.hskflashcard.data.model.StudyStreakState
+import com.hskflashcard.data.model.WritingBrushMode
 import com.hskflashcard.domain.srs.SrsScheduler
 import com.hskflashcard.domain.srs.StreakCalculator
 import java.io.IOException
@@ -33,6 +35,14 @@ interface ProgressStorage {
     val selectedLevelId: Flow<String>
 
     suspend fun setSelectedLevelId(levelId: String)
+
+    val writingStylusOnly: Flow<Boolean>
+
+    suspend fun setWritingStylusOnly(enabled: Boolean)
+
+    val writingBrushMode: Flow<WritingBrushMode>
+
+    suspend fun setWritingBrushMode(mode: WritingBrushMode)
 
     val progress: Flow<CourseProgress>
 
@@ -78,6 +88,42 @@ class ProgressDataStore(
         if (CourseLevelCatalog.findById(levelId) == null) return
         dataStore.edit { preferences ->
             preferences[SELECTED_LEVEL_ID_KEY] = levelId
+        }
+    }
+
+    override val writingStylusOnly: Flow<Boolean> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            preferences[WRITING_STYLUS_ONLY_KEY] ?: false
+        }
+
+    override suspend fun setWritingStylusOnly(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[WRITING_STYLUS_ONLY_KEY] = enabled
+        }
+    }
+
+    override val writingBrushMode: Flow<WritingBrushMode> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            WritingBrushMode.fromStoredValue(preferences[WRITING_BRUSH_MODE_KEY])
+        }
+
+    override suspend fun setWritingBrushMode(mode: WritingBrushMode) {
+        dataStore.edit { preferences ->
+            preferences[WRITING_BRUSH_MODE_KEY] = mode.name
         }
     }
 
@@ -273,6 +319,8 @@ class ProgressDataStore(
         val SRS_STATES_JSON_KEY = stringPreferencesKey("srs_states_json")
         val STUDY_STREAK_JSON_KEY = stringPreferencesKey("study_streak_json")
         val SELECTED_LEVEL_ID_KEY = stringPreferencesKey("selected_level_id")
+        val WRITING_STYLUS_ONLY_KEY = booleanPreferencesKey("writing_stylus_only")
+        val WRITING_BRUSH_MODE_KEY = stringPreferencesKey("writing_brush_mode")
 
         private val progressJson = Json {
             ignoreUnknownKeys = true

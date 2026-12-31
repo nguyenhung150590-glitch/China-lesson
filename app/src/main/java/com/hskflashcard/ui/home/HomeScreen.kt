@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
@@ -65,6 +66,7 @@ fun HomeScreen(
     onOpenDictionary: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDueFlashcards: () -> Unit,
+    onOpenRadicals: () -> Unit = {},
     onRefreshDate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -172,6 +174,10 @@ fun HomeScreen(
                             )
                         }
 
+                        item(key = "radicals_writing") {
+                            RadicalsAndWritingCard(onClick = onOpenRadicals)
+                        }
+
                         item(key = "lessons_header") {
                             Text(
                                 text = "Danh sách bài học",
@@ -206,6 +212,10 @@ fun HomeScreen(
                                 uiState = uiState,
                                 onOpenDueFlashcards = onOpenDueFlashcards,
                             )
+                        }
+
+                        item(key = "radicals_writing") {
+                            RadicalsAndWritingCard(onClick = onOpenRadicals)
                         }
 
                         item(key = "level_unavailable") {
@@ -439,6 +449,60 @@ private fun DailyStreakAndSrsCard(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RadicalsAndWritingCard(
+    onClick: () -> Unit,
+) {
+    ElevatedCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Edit,
+                    contentDescription = null,
+                    modifier = Modifier.padding(10.dp),
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "Bộ thủ & Tập viết",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    text = "Tra cứu bộ thủ và luyện viết ô 米字格 bằng bút hoặc tay",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = "Mở Bộ thủ và Tập viết",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

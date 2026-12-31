@@ -26,8 +26,13 @@ import com.hskflashcard.ui.lesson.LessonDetailScreen
 import com.hskflashcard.ui.lesson.LessonDetailViewModel
 import com.hskflashcard.ui.quiz.QuizScreen
 import com.hskflashcard.ui.quiz.QuizViewModel
+import com.hskflashcard.ui.radicals.RadicalsScreen
+import com.hskflashcard.ui.radicals.RadicalsViewModel
 import com.hskflashcard.ui.settings.SettingsScreen
 import com.hskflashcard.ui.settings.SettingsViewModel
+import com.hskflashcard.ui.writing.WritingPadScreen
+import com.hskflashcard.ui.writing.WritingPadViewModel
+import com.hskflashcard.ui.writing.WritingTarget
 
 @Composable
 fun AppNavHost(
@@ -61,6 +66,9 @@ fun AppNavHost(
                 onOpenDueFlashcards = {
                     navController.navigate(Screen.DueFlashcard.route)
                 },
+                onOpenRadicals = {
+                    navController.navigate(Screen.Radicals.route)
+                },
                 onRefreshDate = viewModel::refreshDate,
             )
         }
@@ -81,6 +89,114 @@ fun AppNavHost(
                 onDismissRestorePreview = viewModel::dismissRestorePreview,
                 onResetProgress = viewModel::resetProgress,
                 onSnackbarShown = viewModel::onSnackbarShown,
+            )
+        }
+
+        composable(route = Screen.Radicals.route) {
+            val viewModel: RadicalsViewModel = viewModel(
+                factory = appContainer.radicalsViewModelFactory(),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            RadicalsScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onQueryChange = viewModel::onQueryChange,
+                onClearQuery = viewModel::clearQuery,
+                onStrokeCountFilterChange = viewModel::onStrokeCountFilterChange,
+                onSpeakRadicalNormal = viewModel::speakRadicalNormal,
+                onSpeakRadicalSlow = viewModel::speakRadicalSlow,
+                onSpeakTextNormal = viewModel::speakTextNormal,
+                onPracticeWriting = { item ->
+                    navController.navigate(
+                        Screen.WritingPad.createRoute(
+                            WritingTarget(
+                                hanzi = item.practiceHanzi(),
+                                pinyin = item.pinyin,
+                                hanViet = item.hanViet,
+                                meaningVi = "${item.nameVi} — ${item.meaningVi}",
+                                strokeCount = item.strokeCount,
+                                ttsText = item.ttsText(),
+                            ),
+                        ),
+                    )
+                },
+            )
+        }
+
+        composable(
+            route = Screen.WritingPad.route,
+            arguments = listOf(
+                navArgument(Screen.ARG_HANZI) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(Screen.ARG_PINYIN) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(Screen.ARG_HAN_VIET) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(Screen.ARG_MEANING_VI) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument(Screen.ARG_STROKE_COUNT) {
+                    type = NavType.IntType
+                    defaultValue = -1
+                },
+                navArgument(Screen.ARG_TTS_TEXT) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+            ),
+        ) { backStackEntry ->
+            val args = backStackEntry.arguments
+            val hanzi = args?.getString(Screen.ARG_HANZI).orEmpty()
+            val pinyin = args?.getString(Screen.ARG_PINYIN).orEmpty()
+            val hanViet = args?.getString(Screen.ARG_HAN_VIET)?.takeIf { it.isNotBlank() }
+            val meaningVi = args?.getString(Screen.ARG_MEANING_VI).orEmpty()
+            val strokeCount = args?.getInt(Screen.ARG_STROKE_COUNT, -1)?.takeIf { it > 0 }
+            val ttsText = args?.getString(Screen.ARG_TTS_TEXT)?.takeIf { it.isNotBlank() } ?: hanzi
+
+            val target = WritingTarget(
+                hanzi = hanzi,
+                pinyin = pinyin,
+                hanViet = hanViet,
+                meaningVi = meaningVi,
+                strokeCount = strokeCount,
+                ttsText = ttsText,
+            )
+            val viewModel: WritingPadViewModel = viewModel(
+                key = "writing_${backStackEntry.id}",
+                factory = appContainer.writingPadViewModelFactory(target),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            WritingPadScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onSelectCharacter = viewModel::selectCharacter,
+                onStrokeCommitted = viewModel::commitStroke,
+                onEraseAt = viewModel::eraseAt,
+                onUndo = viewModel::undo,
+                onClear = viewModel::clearCurrentCharacter,
+                onToggleGuide = viewModel::toggleGuide,
+                onToggleBrushMode = viewModel::toggleBrushMode,
+                onSetStylusOnlyMode = viewModel::setStylusOnlyMode,
+                onSetInkColor = viewModel::setInkColor,
+                onStylusDetected = viewModel::onStylusDetected,
+                onAcceptStylusOnlySuggestion = viewModel::acceptStylusOnlySuggestion,
+                onDismissStylusOnlySuggestion = viewModel::dismissStylusOnlySuggestion,
+                onSpeakNormal = viewModel::speakWordNormal,
+                onSpeakSlow = viewModel::speakWordSlow,
             )
         }
 
@@ -126,6 +242,20 @@ fun AppNavHost(
                 onSpeakWordNormal = viewModel::speakCurrentWordNormal,
                 onSpeakWordSlow = viewModel::speakCurrentWordSlow,
                 onSpeakExample = viewModel::speakCurrentExample,
+                onOpenWriting = { word ->
+                    navController.navigate(
+                        Screen.WritingPad.createRoute(
+                            WritingTarget(
+                                hanzi = word.hanzi,
+                                pinyin = word.pinyin,
+                                hanViet = word.hanViet,
+                                meaningVi = word.meaningVi,
+                                strokeCount = word.strokeCount,
+                                ttsText = word.hanzi,
+                            ),
+                        ),
+                    )
+                },
             )
         }
 
@@ -146,6 +276,20 @@ fun AppNavHost(
                 onSpeakWordNormal = viewModel::speakCurrentWordNormal,
                 onSpeakWordSlow = viewModel::speakCurrentWordSlow,
                 onSpeakExample = viewModel::speakCurrentExample,
+                onOpenWriting = { word ->
+                    navController.navigate(
+                        Screen.WritingPad.createRoute(
+                            WritingTarget(
+                                hanzi = word.hanzi,
+                                pinyin = word.pinyin,
+                                hanViet = word.hanViet,
+                                meaningVi = word.meaningVi,
+                                strokeCount = word.strokeCount,
+                                ttsText = word.hanzi,
+                            ),
+                        ),
+                    )
+                },
             )
         }
 
@@ -220,6 +364,20 @@ fun AppNavHost(
                 onSpeakWordNormal = viewModel::speakCurrentWordNormal,
                 onSpeakWordSlow = viewModel::speakCurrentWordSlow,
                 onSpeakExample = viewModel::speakCurrentExample,
+                onOpenWriting = { word ->
+                    navController.navigate(
+                        Screen.WritingPad.createRoute(
+                            WritingTarget(
+                                hanzi = word.hanzi,
+                                pinyin = word.pinyin,
+                                hanViet = word.hanViet,
+                                meaningVi = word.meaningVi,
+                                strokeCount = word.strokeCount,
+                                ttsText = word.hanzi,
+                            ),
+                        ),
+                    )
+                },
             )
         }
 

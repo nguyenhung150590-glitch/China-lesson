@@ -1,6 +1,7 @@
 package com.hskflashcard.ui.navigation
 
 import android.net.Uri
+import com.hskflashcard.ui.writing.WritingTarget
 
 sealed class Screen(val route: String) {
     data object Home : Screen("home")
@@ -8,6 +9,32 @@ sealed class Screen(val route: String) {
     data object Dictionary : Screen("dictionary")
 
     data object Settings : Screen("settings")
+
+    data object Radicals : Screen("radicals")
+
+    data object WritingPad : Screen(
+        "writing?$ARG_HANZI={$ARG_HANZI}" +
+            "&$ARG_PINYIN={$ARG_PINYIN}" +
+            "&$ARG_HAN_VIET={$ARG_HAN_VIET}" +
+            "&$ARG_MEANING_VI={$ARG_MEANING_VI}" +
+            "&$ARG_STROKE_COUNT={$ARG_STROKE_COUNT}" +
+            "&$ARG_TTS_TEXT={$ARG_TTS_TEXT}",
+    ) {
+        fun createRoute(target: WritingTarget): String {
+            val hanzi = Uri.encode(target.hanzi)
+            val pinyin = Uri.encode(target.pinyin)
+            val hanViet = Uri.encode(target.hanViet.orEmpty())
+            val meaningVi = Uri.encode(target.meaningVi)
+            val strokeCount = target.strokeCount?.takeIf { it > 0 } ?: -1
+            val ttsText = Uri.encode(target.ttsText.ifBlank { target.hanzi })
+            return "writing?$ARG_HANZI=$hanzi" +
+                "&$ARG_PINYIN=$pinyin" +
+                "&$ARG_HAN_VIET=$hanViet" +
+                "&$ARG_MEANING_VI=$meaningVi" +
+                "&$ARG_STROKE_COUNT=$strokeCount" +
+                "&$ARG_TTS_TEXT=$ttsText"
+        }
+    }
 
     data object StarredFlashcard : Screen("flashcard/starred")
 
@@ -37,5 +64,11 @@ sealed class Screen(val route: String) {
 
     companion object {
         const val ARG_LESSON_ID = "lessonId"
+        const val ARG_HANZI = "hanzi"
+        const val ARG_PINYIN = "pinyin"
+        const val ARG_HAN_VIET = "hanViet"
+        const val ARG_MEANING_VI = "meaningVi"
+        const val ARG_STROKE_COUNT = "strokeCount"
+        const val ARG_TTS_TEXT = "ttsText"
     }
 }

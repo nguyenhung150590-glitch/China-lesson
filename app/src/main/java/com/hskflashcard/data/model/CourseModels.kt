@@ -33,6 +33,7 @@ data class VocabWord(
     val exampleHanzi: String,
     val examplePinyin: String,
     val exampleVi: String,
+    val strokeCount: Int? = null,
 )
 
 @Serializable

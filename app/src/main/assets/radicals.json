@@ -1,0 +1,112 @@
+[
+  {
+    "id": "rad_01",
+    "radical": "亻",
+    "variant": "人",
+    "pinyin": "rén",
+    "hanViet": "Nhân",
+    "nameVi": "Bộ Nhân đứng",
+    "strokeCount": 2,
+    "meaningVi": "Người, liên quan đến con người",
+    "exampleChars": ["你", "他", "们", "什"]
+  },
+  {
+    "id": "rad_02",
+    "radical": "口",
+    "variant": null,
+    "pinyin": "kǒu",
+    "hanViet": "Khẩu",
+    "nameVi": "Bộ Khẩu",
+    "strokeCount": 3,
+    "meaningVi": "Miệng, lời nói, ăn uống",
+    "exampleChars": ["叫", "吃", "喝", "吗"]
+  },
+  {
+    "id": "rad_03",
+    "radical": "女",
+    "variant": null,
+    "pinyin": "nǚ",
+    "hanViet": "Nữ",
+    "nameVi": "Bộ Nữ",
+    "strokeCount": 3,
+    "meaningVi": "Phụ nữ, nữ giới, họ hàng bên mẹ",
+    "exampleChars": ["好", "妈", "姐", "她"]
+  },
+  {
+    "id": "rad_04",
+    "radical": "子",
+    "variant": null,
+    "pinyin": "zǐ",
+    "hanViet": "Tử",
+    "nameVi": "Bộ Tử",
+    "strokeCount": 3,
+    "meaningVi": "Con cái, trẻ nhỏ",
+    "exampleChars": ["好", "学", "字", "孩"]
+  },
+  {
+    "id": "rad_05",
+    "radical": "心",
+    "variant": "忄",
+    "pinyin": "xīn",
+    "hanViet": "Tâm",
+    "nameVi": "Bộ Tâm",
+    "strokeCount": 4,
+    "meaningVi": "Trái tim, tâm trạng, cảm xúc",
+    "exampleChars": ["想", "忙", "快", "您"]
+  },
+  {
+    "id": "rad_06",
+    "radical": "手",
+    "variant": "扌",
+    "pinyin": "shǒu",
+    "hanViet": "Thủ",
+    "nameVi": "Bộ Thủ",
+    "strokeCount": 4,
+    "meaningVi": "Bàn tay, động tác dùng tay",
+    "exampleChars": ["打", "找", "把", "看"]
+  },
+  {
+    "id": "rad_07",
+    "radical": "日",
+    "variant": null,
+    "pinyin": "rì",
+    "hanViet": "Nhật",
+    "nameVi": "Bộ Nhật",
+    "strokeCount": 4,
+    "meaningVi": "Mặt trời, ngày, thời gian",
+    "exampleChars": ["明", "时", "早", "星"]
+  },
+  {
+    "id": "rad_08",
+    "radical": "月",
+    "variant": null,
+    "pinyin": "yuè",
+    "hanViet": "Nguyệt",
+    "nameVi": "Bộ Nguyệt",
+    "strokeCount": 4,
+    "meaningVi": "Mặt trăng, tháng; hoặc biến thể bộ Nhục (cơ thể)",
+    "exampleChars": ["明", "朋", "期", "服"]
+  },
+  {
+    "id": "rad_09",
+    "radical": "木",
+    "variant": null,
+    "pinyin": "mù",
+    "hanViet": "Mộc",
+    "nameVi": "Bộ Mộc",
+    "strokeCount": 4,
+    "meaningVi": "Cây cối, đồ làm bằng gỗ",
+    "exampleChars": ["本", "桌", "椅", "杯"]
+  },
+  {
+    "id": "rad_10",
+    "radical": "水",
+    "variant": "氵",
+    "pinyin": "shuǐ",
+    "hanViet": "Thủy",
+    "nameVi": "Bộ Thủy",
+    "strokeCount": 4,
+    "meaningVi": "Nước, chất lỏng, sông hồ",
+    "exampleChars": ["汉", "没", "洗", "海"]
+  }
+]

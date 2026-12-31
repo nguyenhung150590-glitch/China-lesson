@@ -310,4 +310,39 @@ class ProgressDataStoreTest {
         assertEquals(CourseProgress(), storage.progress.first())
         assertEquals("hsk2", storage.selectedLevelId.first())
     }
+
+    @Test
+    fun writingPreferencesPersistHandleFallbackAndSurviveResetAndReplace() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { tempFolder.newFile("progress_writing.preferences_pb") },
+        )
+        val storage = ProgressDataStore(dataStore)
+
+        assertFalse(storage.writingStylusOnly.first())
+        assertEquals(com.hskflashcard.data.model.WritingBrushMode.CALLIGRAPHY, storage.writingBrushMode.first())
+
+        storage.setWritingStylusOnly(true)
+        storage.setWritingBrushMode(com.hskflashcard.data.model.WritingBrushMode.PEN)
+        assertTrue(storage.writingStylusOnly.first())
+        assertEquals(com.hskflashcard.data.model.WritingBrushMode.PEN, storage.writingBrushMode.first())
+
+        storage.markVocabLearned("l2_v1")
+        storage.resetProgress()
+        assertEquals(CourseProgress(), storage.progress.first())
+        assertTrue(storage.writingStylusOnly.first())
+        assertEquals(com.hskflashcard.data.model.WritingBrushMode.PEN, storage.writingBrushMode.first())
+
+        storage.restoreProgress(CourseProgress(), BackupRestoreMode.REPLACE)
+        assertTrue(storage.writingStylusOnly.first())
+        assertEquals(com.hskflashcard.data.model.WritingBrushMode.PEN, storage.writingBrushMode.first())
+
+        // Invalid stored brush string falls back safely to CALLIGRAPHY.
+        dataStore.updateData { prefs ->
+            prefs.toMutablePreferences().apply {
+                this[ProgressDataStore.WRITING_BRUSH_MODE_KEY] = "UNKNOWN_BRUSH"
+            }
+        }
+        assertEquals(com.hskflashcard.data.model.WritingBrushMode.CALLIGRAPHY, storage.writingBrushMode.first())
+    }
 }

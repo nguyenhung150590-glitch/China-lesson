@@ -8,6 +8,7 @@ import com.hskflashcard.audio.ChineseTtsHelper
 import com.hskflashcard.audio.TtsSpeaker
 import com.hskflashcard.data.local.CourseAssetDataSource
 import com.hskflashcard.data.local.ProgressDataStore
+import com.hskflashcard.data.local.RadicalAssetDataSource
 import com.hskflashcard.data.local.progressPreferencesDataStore
 import com.hskflashcard.data.repository.CourseRepository
 import com.hskflashcard.data.repository.DefaultCourseRepository
@@ -20,7 +21,10 @@ import com.hskflashcard.ui.home.HomeViewModel
 import com.hskflashcard.ui.lesson.LessonDetailViewModel
 import com.hskflashcard.ui.quiz.QuizScope
 import com.hskflashcard.ui.quiz.QuizViewModel
+import com.hskflashcard.ui.radicals.RadicalsViewModel
 import com.hskflashcard.ui.settings.SettingsViewModel
+import com.hskflashcard.ui.writing.WritingPadViewModel
+import com.hskflashcard.ui.writing.WritingTarget
 
 interface AppContainer {
     val courseRepository: CourseRepository
@@ -31,6 +35,10 @@ interface AppContainer {
     fun dictionaryViewModelFactory(): ViewModelProvider.Factory
 
     fun settingsViewModelFactory(): ViewModelProvider.Factory
+
+    fun radicalsViewModelFactory(): ViewModelProvider.Factory
+
+    fun writingPadViewModelFactory(target: WritingTarget): ViewModelProvider.Factory
 
     fun lessonDetailViewModelFactory(lessonId: String): ViewModelProvider.Factory
 
@@ -56,6 +64,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
         DefaultCourseRepository(
             courseDataSource = CourseAssetDataSource(appContext),
             progressStorage = ProgressDataStore(appContext.progressPreferencesDataStore),
+            radicalDataSource = RadicalAssetDataSource(appContext),
         )
     }
 
@@ -86,6 +95,26 @@ class DefaultAppContainer(context: Context) : AppContainer {
             )
         }
     }
+
+    override fun radicalsViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            RadicalsViewModel(
+                courseRepository = courseRepository,
+                ttsSpeaker = ttsSpeaker,
+            )
+        }
+    }
+
+    override fun writingPadViewModelFactory(target: WritingTarget): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                WritingPadViewModel(
+                    target = target,
+                    courseRepository = courseRepository,
+                    ttsSpeaker = ttsSpeaker,
+                )
+            }
+        }
 
     override fun lessonDetailViewModelFactory(lessonId: String): ViewModelProvider.Factory =
         viewModelFactory {

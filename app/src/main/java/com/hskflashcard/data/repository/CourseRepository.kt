@@ -2,13 +2,17 @@ package com.hskflashcard.data.repository
 
 import com.hskflashcard.data.backup.BackupRestoreMode
 import com.hskflashcard.data.local.CourseDataSource
+import com.hskflashcard.data.local.EmptyRadicalDataSource
 import com.hskflashcard.data.local.ProgressStorage
+import com.hskflashcard.data.local.RadicalDataSource
 import com.hskflashcard.data.model.CourseData
 import com.hskflashcard.data.model.CourseLevelCatalog
 import com.hskflashcard.data.model.CourseLevelInfo
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.Lesson
+import com.hskflashcard.data.model.RadicalItem
 import com.hskflashcard.data.model.SrsRating
+import com.hskflashcard.data.model.WritingBrushMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -18,11 +22,21 @@ interface CourseRepository {
 
     suspend fun setSelectedLevelId(levelId: String)
 
+    val writingStylusOnly: Flow<Boolean>
+
+    suspend fun setWritingStylusOnly(enabled: Boolean)
+
+    val writingBrushMode: Flow<WritingBrushMode>
+
+    suspend fun setWritingBrushMode(mode: WritingBrushMode)
+
     suspend fun getCourseLevels(): List<CourseLevelInfo>
 
     suspend fun getCourse(levelId: String): CourseData?
 
     suspend fun getAllAvailableCourses(): List<CourseData>
+
+    suspend fun getRadicals(): List<RadicalItem>
 
     suspend fun getLessonById(lessonId: String): Lesson?
 
@@ -52,17 +66,33 @@ interface CourseRepository {
 class DefaultCourseRepository(
     private val courseDataSource: CourseDataSource,
     private val progressStorage: ProgressStorage,
+    private val radicalDataSource: RadicalDataSource = EmptyRadicalDataSource,
 ) : CourseRepository {
 
     private val cacheMutex = Mutex()
     private var cachedAssetFiles: Set<String>? = null
     private val cachedCourses = mutableMapOf<String, CourseData>()
+    private var cachedRadicals: List<RadicalItem>? = null
 
     override val selectedLevelId: Flow<String>
         get() = progressStorage.selectedLevelId
 
     override suspend fun setSelectedLevelId(levelId: String) {
         progressStorage.setSelectedLevelId(levelId)
+    }
+
+    override val writingStylusOnly: Flow<Boolean>
+        get() = progressStorage.writingStylusOnly
+
+    override suspend fun setWritingStylusOnly(enabled: Boolean) {
+        progressStorage.setWritingStylusOnly(enabled)
+    }
+
+    override val writingBrushMode: Flow<WritingBrushMode>
+        get() = progressStorage.writingBrushMode
+
+    override suspend fun setWritingBrushMode(mode: WritingBrushMode) {
+        progressStorage.setWritingBrushMode(mode)
     }
 
     private suspend fun getAvailableAssetFilesLocked(): Set<String> =
@@ -95,6 +125,12 @@ class DefaultCourseRepository(
         CourseLevelCatalog.supportedLevels.mapNotNull { level ->
             getCourse(level.id)
         }
+
+    override suspend fun getRadicals(): List<RadicalItem> = cacheMutex.withLock {
+        cachedRadicals ?: radicalDataSource.loadRadicals().also { loaded ->
+            cachedRadicals = loaded
+        }
+    }
 
     override suspend fun getLessonById(lessonId: String): Lesson? {
         for (course in getAllAvailableCourses()) {

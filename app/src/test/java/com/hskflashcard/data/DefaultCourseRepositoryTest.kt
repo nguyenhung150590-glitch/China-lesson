@@ -4,12 +4,15 @@ import com.hskflashcard.data.backup.BackupManager
 import com.hskflashcard.data.backup.BackupRestoreMode
 import com.hskflashcard.data.local.CourseDataSource
 import com.hskflashcard.data.local.ProgressStorage
+import com.hskflashcard.data.local.RadicalDataSource
 import com.hskflashcard.data.model.CourseData
 import com.hskflashcard.data.model.CourseLevelCatalog
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.Lesson
+import com.hskflashcard.data.model.RadicalItem
 import com.hskflashcard.data.model.SrsRating
 import com.hskflashcard.data.model.StudyStreakState
+import com.hskflashcard.data.model.WritingBrushMode
 import com.hskflashcard.data.repository.DefaultCourseRepository
 import com.hskflashcard.domain.srs.SrsScheduler
 import com.hskflashcard.domain.srs.StreakCalculator
@@ -44,9 +47,23 @@ class DefaultCourseRepositoryTest {
         }
     }
 
+    private class FakeRadicalDataSource(
+        private val items: List<RadicalItem>,
+    ) : RadicalDataSource {
+        var loadCalls: Int = 0
+            private set
+
+        override suspend fun loadRadicals(): List<RadicalItem> {
+            loadCalls += 1
+            return items
+        }
+    }
+
     private class FakeProgressStorage : ProgressStorage {
         private val state = MutableStateFlow(CourseProgress())
         private val selectedLevelState = MutableStateFlow(CourseLevelCatalog.DEFAULT_LEVEL_ID)
+        private val stylusOnlyState = MutableStateFlow(false)
+        private val brushModeState = MutableStateFlow(WritingBrushMode.CALLIGRAPHY)
         var srsReviewCount: Int = 0
             private set
         var studyActivityCount: Int = 0
@@ -59,6 +76,18 @@ class DefaultCourseRepositoryTest {
         override suspend fun setSelectedLevelId(levelId: String) {
             if (CourseLevelCatalog.findById(levelId) == null) return
             selectedLevelState.value = levelId
+        }
+
+        override val writingStylusOnly: Flow<Boolean> = stylusOnlyState
+
+        override suspend fun setWritingStylusOnly(enabled: Boolean) {
+            stylusOnlyState.value = enabled
+        }
+
+        override val writingBrushMode: Flow<WritingBrushMode> = brushModeState
+
+        override suspend fun setWritingBrushMode(mode: WritingBrushMode) {
+            brushModeState.value = mode
         }
 
         override val progress: Flow<CourseProgress> = state
@@ -277,5 +306,44 @@ class DefaultCourseRepositoryTest {
         repository.resetProgress()
         assertEquals(CourseProgress(), repository.progress.first())
         assertEquals("hsk2", repository.selectedLevelId.first())
+    }
+
+    @Test
+    fun getRadicalsCachesResultAndWritingPreferencesSurviveReset() = runTest {
+        val sampleRadicals = listOf(
+            RadicalItem(
+                id = "rad_01",
+                radical = "亻",
+                variant = "人",
+                pinyin = "rén",
+                hanViet = "Nhân",
+                nameVi = "Bộ Nhân đứng",
+                strokeCount = 2,
+                meaningVi = "Người",
+                exampleChars = listOf("你"),
+            ),
+        )
+        val radicalDataSource = FakeRadicalDataSource(sampleRadicals)
+        val repository = DefaultCourseRepository(
+            courseDataSource = FakeCourseDataSource(mapOf("hsk1_course.json" to hsk1Course)),
+            progressStorage = FakeProgressStorage(),
+            radicalDataSource = radicalDataSource,
+        )
+
+        assertEquals(sampleRadicals, repository.getRadicals())
+        assertEquals(sampleRadicals, repository.getRadicals())
+        assertEquals(1, radicalDataSource.loadCalls)
+
+        assertFalse(repository.writingStylusOnly.first())
+        assertEquals(WritingBrushMode.CALLIGRAPHY, repository.writingBrushMode.first())
+
+        repository.setWritingStylusOnly(true)
+        repository.setWritingBrushMode(WritingBrushMode.PEN)
+        repository.markVocabLearned("l2_v1")
+        repository.resetProgress()
+
+        assertEquals(CourseProgress(), repository.progress.first())
+        assertTrue(repository.writingStylusOnly.first())
+        assertEquals(WritingBrushMode.PEN, repository.writingBrushMode.first())
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hskflashcard.data.model.SrsRating
+import com.hskflashcard.data.model.VocabWord
 import com.hskflashcard.ui.components.LoadingState
 import com.hskflashcard.ui.components.MessageState
 import com.hskflashcard.ui.components.TtsStatusBanner
@@ -66,6 +68,7 @@ fun FlashcardScreen(
     onSpeakWordNormal: () -> Unit,
     onSpeakWordSlow: () -> Unit,
     onSpeakExample: () -> Unit,
+    onOpenWriting: (VocabWord) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val extendedColors = MaterialTheme.extendedColors
@@ -93,12 +96,21 @@ fun FlashcardScreen(
                     }
                 },
                 actions = {
+                    val currentCard = uiState.currentCard
                     if (!uiState.isLoading &&
                         !uiState.isNotFound &&
                         !uiState.isSessionCompleted &&
-                        uiState.currentCard != null
+                        currentCard != null
                     ) {
-                        // Placed in TopAppBar so bookmark taps never trigger the 3D card flip.
+                        // Placed in TopAppBar so writing/bookmark taps never trigger the 3D card flip.
+                        IconButton(onClick = { onOpenWriting(currentCard) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = "Tập viết chữ Hán",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+
                         IconButton(onClick = onToggleStar) {
                             Icon(
                                 imageVector = if (uiState.isCurrentCardStarred) {
