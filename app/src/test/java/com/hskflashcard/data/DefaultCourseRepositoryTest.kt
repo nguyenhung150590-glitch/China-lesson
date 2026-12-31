@@ -1,5 +1,7 @@
 package com.hskflashcard.data
 
+import com.hskflashcard.data.backup.BackupManager
+import com.hskflashcard.data.backup.BackupRestoreMode
 import com.hskflashcard.data.local.CourseDataSource
 import com.hskflashcard.data.local.ProgressStorage
 import com.hskflashcard.data.model.CourseData
@@ -38,6 +40,8 @@ class DefaultCourseRepositoryTest {
         var srsReviewCount: Int = 0
             private set
         var studyActivityCount: Int = 0
+            private set
+        var restoreCount: Int = 0
             private set
 
         override val progress: Flow<CourseProgress> = state
@@ -103,6 +107,16 @@ class DefaultCourseRepositoryTest {
             studyActivityCount += 1
             state.update { current ->
                 current.copy(studyStreak = StreakCalculator.recordActivity(current.studyStreak, 20_000L))
+            }
+        }
+
+        override suspend fun restoreProgress(incoming: CourseProgress, mode: BackupRestoreMode) {
+            restoreCount += 1
+            state.update { current ->
+                when (mode) {
+                    BackupRestoreMode.MERGE -> BackupManager.mergeProgress(current, incoming)
+                    BackupRestoreMode.REPLACE -> incoming
+                }
             }
         }
 
@@ -184,6 +198,10 @@ class DefaultCourseRepositoryTest {
             ),
             repository.progress.first(),
         )
+
+        repository.restoreProgress(CourseProgress(learnedVocabIds = setOf("l3_v1")), BackupRestoreMode.MERGE)
+        assertEquals(1, storage.restoreCount)
+        assertEquals(setOf("l2_v1", "l2_v2", "l3_v1"), repository.progress.first().learnedVocabIds)
 
         repository.setGrammarUnderstood("l2_g1", false)
         assertEquals(emptySet<String>(), repository.progress.first().understoodGrammarIds)

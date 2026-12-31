@@ -11,7 +11,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -50,7 +49,6 @@ class HomeViewModelTest {
         assertEquals(4, state.totalCompletedItems)
         assertEquals(10, state.totalItems)
         assertEquals(0.4f, state.overallProgressFraction, 0.0001f)
-        assertTrue(state.hasAnyProgress)
 
         val lesson2 = state.lessons[0]
         assertEquals(1, lesson2.learnedVocabCount)
@@ -70,13 +68,12 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun updatesReactivelyAndResetProgressClearsCounts() = runTest {
+    fun updatesReactivelyWhenProgressChangesAndResets() = runTest {
         val repository = FakeCourseRepository(TestCourseFixtures.sampleCourse)
         val viewModel = HomeViewModel(repository)
         advanceUntilIdle()
 
         assertEquals(0, viewModel.uiState.value.totalCompletedItems)
-        assertFalse(viewModel.uiState.value.hasAnyProgress)
 
         repository.markVocabLearned("l2_v1")
         repository.setGrammarUnderstood("l2_g1", true)
@@ -84,15 +81,13 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         assertEquals(3, viewModel.uiState.value.totalCompletedItems)
-        assertTrue(viewModel.uiState.value.hasAnyProgress)
 
-        viewModel.resetProgress()
+        repository.resetProgress()
         advanceUntilIdle()
 
         assertEquals(1, repository.resetCount)
         assertEquals(0, viewModel.uiState.value.totalCompletedItems)
         assertEquals(0f, viewModel.uiState.value.overallProgressFraction, 0.0001f)
-        assertFalse(viewModel.uiState.value.hasAnyProgress)
     }
 
     @Test
@@ -107,27 +102,6 @@ class HomeViewModelTest {
         val state = viewModel.uiState.value
         assertFalse(state.isLoading)
         assertEquals("Asset read failed", state.errorMessage)
-    }
-
-    @Test
-    fun hasAnyProgressIsTrueWhenOnlyQuizBestScoresExist() = runTest {
-        val repository = FakeCourseRepository(
-            courseData = TestCourseFixtures.sampleCourse,
-            initialProgress = CourseProgress(
-                quizBestScores = mapOf("lesson_2:LISTEN_TO_VI" to 5),
-            ),
-        )
-        val viewModel = HomeViewModel(repository)
-        advanceUntilIdle()
-
-        assertEquals(1, viewModel.uiState.value.quizBestScoresCount)
-        assertTrue(viewModel.uiState.value.hasAnyProgress)
-
-        viewModel.resetProgress()
-        advanceUntilIdle()
-
-        assertEquals(0, viewModel.uiState.value.quizBestScoresCount)
-        assertFalse(viewModel.uiState.value.hasAnyProgress)
     }
 
     @Test
@@ -155,7 +129,6 @@ class HomeViewModelTest {
         assertEquals(2, day1.dueSrsCount)
         assertEquals(3, day1.currentStreak)
         assertEquals(5, day1.longestStreak)
-        assertTrue(day1.hasAnyProgress)
 
         // Advance to day 20_002: l3_v1 becomes due and streak expires to 0 while longest stays 5.
         today = 20_002L
@@ -166,33 +139,5 @@ class HomeViewModelTest {
         assertEquals(3, day2.dueSrsCount)
         assertEquals(0, day2.currentStreak)
         assertEquals(5, day2.longestStreak)
-    }
-
-    @Test
-    fun hasAnyProgressIsTrueWhenOnlySrsStatesOrStudyStreakExist() = runTest {
-        val srsOnlyRepo = FakeCourseRepository(
-            courseData = TestCourseFixtures.sampleCourse,
-            initialProgress = CourseProgress(
-                srsStates = mapOf(
-                    "l2_v1" to SrsCardState("l2_v1", intervalDays = 4, repetitions = 1, nextReviewEpochDay = 20_004L),
-                ),
-            ),
-        )
-        val srsVm = HomeViewModel(srsOnlyRepo) { 20_000L }
-        advanceUntilIdle()
-        assertTrue(srsVm.uiState.value.hasSrsData)
-        assertTrue(srsVm.uiState.value.hasAnyProgress)
-        assertEquals(0, srsVm.uiState.value.dueSrsCount)
-
-        val streakOnlyRepo = FakeCourseRepository(
-            courseData = TestCourseFixtures.sampleCourse,
-            initialProgress = CourseProgress(
-                studyStreak = StudyStreakState(currentStreak = 1, longestStreak = 1, lastStudyEpochDay = 20_000L),
-            ),
-        )
-        val streakVm = HomeViewModel(streakOnlyRepo) { 20_000L }
-        advanceUntilIdle()
-        assertTrue(streakVm.uiState.value.hasStudyStreakHistory)
-        assertTrue(streakVm.uiState.value.hasAnyProgress)
     }
 }

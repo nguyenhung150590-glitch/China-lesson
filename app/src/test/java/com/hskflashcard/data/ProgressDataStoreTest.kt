@@ -1,6 +1,7 @@
 package com.hskflashcard.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.hskflashcard.data.backup.BackupRestoreMode
 import com.hskflashcard.data.local.ProgressDataStore
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.SrsCardState
@@ -192,6 +193,54 @@ class ProgressDataStoreTest {
         today = 20_015L
         storage.recordStudyActivity()
         assertEquals(StudyStreakState(1, 2, 20_015L), storage.progress.first().studyStreak)
+    }
+
+    @Test
+    fun restoreProgressSupportsMergeAndReplaceClearingOmittedKeys() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { tempFolder.newFile("progress_restore.preferences_pb") },
+        )
+        val storage = ProgressDataStore(dataStore) { 20_000L }
+
+        storage.markVocabLearned("l2_v1")
+        storage.setGrammarUnderstood("l2_g1", true)
+        storage.markExerciseCompleted("l2_s1")
+        storage.toggleStarredVocab("l2_v2")
+        storage.recordQuizScore("lesson_2:LISTEN_TO_VI", 5)
+        storage.recordSrsReview("l2_v1", SrsRating.GOOD)
+
+        val incoming = CourseProgress(
+            learnedVocabIds = setOf("l3_v1"),
+            understoodGrammarIds = setOf("l3_g1"),
+            completedExerciseIds = setOf("l3_s1"),
+            starredVocabIds = setOf("l3_v1"),
+            quizBestScores = mapOf("lesson_2:LISTEN_TO_VI" to 8, "lesson_3:HANZI_TO_VI" to 6),
+            srsStates = mapOf(
+                "l2_v1" to SrsCardState("l2_v1", intervalDays = 6, repetitions = 2, nextReviewEpochDay = 20_006L),
+                "l3_v1" to SrsCardState("l3_v1", intervalDays = 4, repetitions = 1, nextReviewEpochDay = 20_004L),
+            ),
+            studyStreak = StudyStreakState(currentStreak = 4, longestStreak = 4, lastStudyEpochDay = 20_002L),
+        )
+
+        storage.restoreProgress(incoming, BackupRestoreMode.MERGE)
+        val merged = storage.progress.first()
+        assertEquals(setOf("l2_v1", "l3_v1"), merged.learnedVocabIds)
+        assertEquals(setOf("l2_g1", "l3_g1"), merged.understoodGrammarIds)
+        assertEquals(setOf("l2_s1", "l3_s1"), merged.completedExerciseIds)
+        assertEquals(setOf("l2_v2", "l3_v1"), merged.starredVocabIds)
+        assertEquals(mapOf("lesson_2:LISTEN_TO_VI" to 8, "lesson_3:HANZI_TO_VI" to 6), merged.quizBestScores)
+        assertEquals(20_006L, merged.srsStates["l2_v1"]?.nextReviewEpochDay)
+        assertEquals(StudyStreakState(currentStreak = 4, longestStreak = 4, lastStudyEpochDay = 20_002L), merged.studyStreak)
+
+        // REPLACE with partial data must clear all omitted keys.
+        val partial = CourseProgress(learnedVocabIds = setOf("only_v1"))
+        storage.restoreProgress(partial, BackupRestoreMode.REPLACE)
+        assertEquals(partial, storage.progress.first())
+
+        // REPLACE with empty progress clears all 7 keys.
+        storage.restoreProgress(CourseProgress(), BackupRestoreMode.REPLACE)
+        assertEquals(CourseProgress(), storage.progress.first())
     }
 
     @Test

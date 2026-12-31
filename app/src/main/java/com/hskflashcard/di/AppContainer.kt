@@ -20,6 +20,7 @@ import com.hskflashcard.ui.home.HomeViewModel
 import com.hskflashcard.ui.lesson.LessonDetailViewModel
 import com.hskflashcard.ui.quiz.QuizScope
 import com.hskflashcard.ui.quiz.QuizViewModel
+import com.hskflashcard.ui.settings.SettingsViewModel
 
 interface AppContainer {
     val courseRepository: CourseRepository
@@ -28,6 +29,8 @@ interface AppContainer {
     fun homeViewModelFactory(): ViewModelProvider.Factory
 
     fun dictionaryViewModelFactory(): ViewModelProvider.Factory
+
+    fun settingsViewModelFactory(): ViewModelProvider.Factory
 
     fun lessonDetailViewModelFactory(lessonId: String): ViewModelProvider.Factory
 
@@ -69,6 +72,15 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override fun dictionaryViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
         initializer {
             DictionaryViewModel(
+                courseRepository = courseRepository,
+                ttsSpeaker = ttsSpeaker,
+            )
+        }
+    }
+
+    override fun settingsViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            SettingsViewModel(
                 courseRepository = courseRepository,
                 ttsSpeaker = ttsSpeaker,
             )

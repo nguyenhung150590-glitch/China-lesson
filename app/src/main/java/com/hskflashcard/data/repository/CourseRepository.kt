@@ -1,5 +1,6 @@
 package com.hskflashcard.data.repository
 
+import com.hskflashcard.data.backup.BackupRestoreMode
 import com.hskflashcard.data.local.CourseDataSource
 import com.hskflashcard.data.local.ProgressStorage
 import com.hskflashcard.data.model.CourseData
@@ -30,6 +31,8 @@ interface CourseRepository {
     suspend fun recordSrsReview(vocabId: String, rating: SrsRating)
 
     suspend fun recordStudyActivity()
+
+    suspend fun restoreProgress(incoming: CourseProgress, mode: BackupRestoreMode)
 
     suspend fun resetProgress()
 }
@@ -85,6 +88,10 @@ class DefaultCourseRepository(
 
     override suspend fun recordStudyActivity() {
         progressStorage.recordStudyActivity()
+    }
+
+    override suspend fun restoreProgress(incoming: CourseProgress, mode: BackupRestoreMode) {
+        progressStorage.restoreProgress(incoming, mode)
     }
 
     override suspend fun resetProgress() {

@@ -56,12 +56,6 @@ class HomeViewModel(
         todayEpochDayFlow.value = todayEpochDayProvider()
     }
 
-    fun resetProgress() {
-        viewModelScope.launch {
-            courseRepository.resetProgress()
-        }
-    }
-
     private fun buildUiState(
         course: CourseData,
         progress: CourseProgress,
@@ -91,7 +85,6 @@ class HomeViewModel(
             .flatMap { it.vocabularies }
             .map { it.id }
             .toSet()
-        val starredVocabCount = courseVocabIds.count { it in progress.starredVocabIds }
         val srsTrackedCount = courseVocabIds.count { it in progress.srsStates }
         val dueSrsCount = courseVocabIds.count { vocabId ->
             val srs = progress.srsStates[vocabId]
@@ -112,14 +105,10 @@ class HomeViewModel(
             totalGrammarCount = lessonItems.sumOf { it.totalGrammarCount },
             completedExerciseCount = lessonItems.sumOf { it.completedExerciseCount },
             totalExerciseCount = lessonItems.sumOf { it.totalExerciseCount },
-            starredVocabCount = starredVocabCount,
-            quizBestScoresCount = progress.quizBestScores.size,
             srsTrackedCount = srsTrackedCount,
-            hasSrsData = progress.srsStates.isNotEmpty(),
             dueSrsCount = dueSrsCount,
             currentStreak = effectiveStreak,
             longestStreak = progress.studyStreak.longestStreak,
-            hasStudyStreakHistory = progress.studyStreak.lastStudyEpochDay != null,
             lessons = lessonItems,
             errorMessage = null,
         )

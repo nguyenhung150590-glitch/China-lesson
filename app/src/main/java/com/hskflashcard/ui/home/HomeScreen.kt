@@ -19,10 +19,9 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,18 +30,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,13 +55,11 @@ fun HomeScreen(
     uiState: HomeUiState,
     onLessonClick: (String) -> Unit,
     onOpenDictionary: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenDueFlashcards: () -> Unit,
-    onResetProgress: () -> Unit,
     onRefreshDate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var showResetDialog by remember { mutableStateOf(false) }
-
     LifecycleResumeEffect(Unit) {
         onRefreshDate()
         onPauseOrDispose {}
@@ -103,6 +95,12 @@ fun HomeScreen(
                             contentDescription = "Tìm kiếm từ điển",
                         )
                     }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Cài đặt",
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -135,10 +133,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     item(key = "overview") {
-                        CourseOverviewCard(
-                            uiState = uiState,
-                            onResetClick = { showResetDialog = true },
-                        )
+                        CourseOverviewCard(uiState = uiState)
                     }
 
                     item(key = "daily_streak_srs") {
@@ -179,36 +174,6 @@ fun HomeScreen(
                 }
             }
         }
-    }
-
-    if (showResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetDialog = false },
-            title = { Text(text = "Đặt lại tiến độ?") },
-            text = {
-                Text(
-                    text = "Toàn bộ từ vựng đã thuộc, từ khó đã gắn sao, điểm ngữ pháp đã hiểu, bài tập ghép câu đã hoàn thành, kỷ lục Quiz, lịch ôn SRS và chuỗi ngày học sẽ bị xóa để bạn học lại từ đầu.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showResetDialog = false
-                        onResetProgress()
-                    },
-                ) {
-                    Text(
-                        text = "Đặt lại",
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showResetDialog = false }) {
-                    Text(text = "Hủy")
-                }
-            },
-        )
     }
 }
 
@@ -348,7 +313,6 @@ private fun DailyStreakAndSrsCard(
 @Composable
 private fun CourseOverviewCard(
     uiState: HomeUiState,
-    onResetClick: () -> Unit,
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = uiState.overallProgressFraction,
@@ -421,19 +385,6 @@ private fun CourseOverviewCard(
                     value = "${uiState.completedExerciseCount}/${uiState.totalExerciseCount}",
                     modifier = Modifier.weight(1f),
                 )
-            }
-
-            OutlinedButton(
-                onClick = onResetClick,
-                enabled = uiState.hasAnyProgress,
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.RestartAlt,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(text = "  Đặt lại tiến độ")
             }
         }
     }

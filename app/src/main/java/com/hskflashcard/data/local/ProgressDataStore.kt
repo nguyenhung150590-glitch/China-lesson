@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.hskflashcard.data.backup.BackupManager
+import com.hskflashcard.data.backup.BackupRestoreMode
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.SrsCardState
 import com.hskflashcard.data.model.SrsRating
@@ -42,6 +44,8 @@ interface ProgressStorage {
     suspend fun recordSrsReview(vocabId: String, rating: SrsRating)
 
     suspend fun recordStudyActivity()
+
+    suspend fun restoreProgress(incoming: CourseProgress, mode: BackupRestoreMode)
 
     suspend fun resetProgress()
 }
@@ -153,6 +157,71 @@ class ProgressDataStore(
             val updatedStreak = StreakCalculator.recordActivity(currentStreak, today)
             if (updatedStreak != currentStreak) {
                 preferences[STUDY_STREAK_JSON_KEY] = progressJson.encodeToString(updatedStreak)
+            }
+        }
+    }
+
+    override suspend fun restoreProgress(
+        incoming: CourseProgress,
+        mode: BackupRestoreMode,
+    ) {
+        dataStore.edit { preferences ->
+            val target = when (mode) {
+                BackupRestoreMode.REPLACE -> incoming
+                BackupRestoreMode.MERGE -> {
+                    val current = CourseProgress(
+                        learnedVocabIds = preferences[LEARNED_VOCAB_IDS_KEY].orEmpty(),
+                        understoodGrammarIds = preferences[UNDERSTOOD_GRAMMAR_IDS_KEY].orEmpty(),
+                        completedExerciseIds = preferences[COMPLETED_EXERCISE_IDS_KEY].orEmpty(),
+                        starredVocabIds = preferences[STARRED_VOCAB_IDS_KEY].orEmpty(),
+                        quizBestScores = parseQuizBestScores(preferences[QUIZ_BEST_SCORES_JSON_KEY]),
+                        srsStates = parseSrsStates(preferences[SRS_STATES_JSON_KEY]),
+                        studyStreak = parseStudyStreak(preferences[STUDY_STREAK_JSON_KEY]),
+                    )
+                    BackupManager.mergeProgress(current, incoming)
+                }
+            }
+
+            if (target.learnedVocabIds.isEmpty()) {
+                preferences.remove(LEARNED_VOCAB_IDS_KEY)
+            } else {
+                preferences[LEARNED_VOCAB_IDS_KEY] = target.learnedVocabIds
+            }
+
+            if (target.understoodGrammarIds.isEmpty()) {
+                preferences.remove(UNDERSTOOD_GRAMMAR_IDS_KEY)
+            } else {
+                preferences[UNDERSTOOD_GRAMMAR_IDS_KEY] = target.understoodGrammarIds
+            }
+
+            if (target.completedExerciseIds.isEmpty()) {
+                preferences.remove(COMPLETED_EXERCISE_IDS_KEY)
+            } else {
+                preferences[COMPLETED_EXERCISE_IDS_KEY] = target.completedExerciseIds
+            }
+
+            if (target.starredVocabIds.isEmpty()) {
+                preferences.remove(STARRED_VOCAB_IDS_KEY)
+            } else {
+                preferences[STARRED_VOCAB_IDS_KEY] = target.starredVocabIds
+            }
+
+            if (target.quizBestScores.isEmpty()) {
+                preferences.remove(QUIZ_BEST_SCORES_JSON_KEY)
+            } else {
+                preferences[QUIZ_BEST_SCORES_JSON_KEY] = progressJson.encodeToString(target.quizBestScores)
+            }
+
+            if (target.srsStates.isEmpty()) {
+                preferences.remove(SRS_STATES_JSON_KEY)
+            } else {
+                preferences[SRS_STATES_JSON_KEY] = progressJson.encodeToString(target.srsStates)
+            }
+
+            if (target.studyStreak == StudyStreakState()) {
+                preferences.remove(STUDY_STREAK_JSON_KEY)
+            } else {
+                preferences[STUDY_STREAK_JSON_KEY] = progressJson.encodeToString(target.studyStreak)
             }
         }
     }

@@ -7,6 +7,8 @@ sealed class Screen(val route: String) {
 
     data object Dictionary : Screen("dictionary")
 
+    data object Settings : Screen("settings")
+
     data object StarredFlashcard : Screen("flashcard/starred")
 
     data object DueFlashcard : Screen("flashcard/due")

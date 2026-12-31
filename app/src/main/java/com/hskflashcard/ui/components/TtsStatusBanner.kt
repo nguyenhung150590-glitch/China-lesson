@@ -111,7 +111,7 @@ fun TtsStatusBanner(
     }
 }
 
-private fun openTtsSettingsSafely(context: Context) {
+fun openTtsSettingsSafely(context: Context) {
     try {
         val ttsIntent = Intent("com.android.settings.TTS_SETTINGS").apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

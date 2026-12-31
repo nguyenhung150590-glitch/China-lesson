@@ -26,6 +26,8 @@ import com.hskflashcard.ui.lesson.LessonDetailScreen
 import com.hskflashcard.ui.lesson.LessonDetailViewModel
 import com.hskflashcard.ui.quiz.QuizScreen
 import com.hskflashcard.ui.quiz.QuizViewModel
+import com.hskflashcard.ui.settings.SettingsScreen
+import com.hskflashcard.ui.settings.SettingsViewModel
 
 @Composable
 fun AppNavHost(
@@ -52,11 +54,32 @@ fun AppNavHost(
                 onOpenDictionary = {
                     navController.navigate(Screen.Dictionary.route)
                 },
+                onOpenSettings = {
+                    navController.navigate(Screen.Settings.route)
+                },
                 onOpenDueFlashcards = {
                     navController.navigate(Screen.DueFlashcard.route)
                 },
-                onResetProgress = viewModel::resetProgress,
                 onRefreshDate = viewModel::refreshDate,
+            )
+        }
+
+        composable(route = Screen.Settings.route) {
+            val viewModel: SettingsViewModel = viewModel(
+                factory = appContainer.settingsViewModelFactory(),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            SettingsScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onSuggestedBackupFileName = viewModel::suggestedBackupFileName,
+                onExportBackup = viewModel::exportBackup,
+                onImportBackup = viewModel::importBackup,
+                onConfirmRestore = viewModel::confirmRestore,
+                onDismissRestorePreview = viewModel::dismissRestorePreview,
+                onResetProgress = viewModel::resetProgress,
+                onSnackbarShown = viewModel::onSnackbarShown,
             )
         }
 

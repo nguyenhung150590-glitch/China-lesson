@@ -2,6 +2,8 @@ package com.hskflashcard.testutil
 
 import com.hskflashcard.audio.TtsSpeaker
 import com.hskflashcard.audio.TtsStatus
+import com.hskflashcard.data.backup.BackupManager
+import com.hskflashcard.data.backup.BackupRestoreMode
 import com.hskflashcard.data.model.CourseData
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.GrammarExample
@@ -35,6 +37,7 @@ class FakeCourseRepository(
     var studyActivityCount: Int = 0
         private set
     val srsReviewCalls = mutableListOf<Pair<String, SrsRating>>()
+    val restoreCalls = mutableListOf<Pair<CourseProgress, BackupRestoreMode>>()
 
     override suspend fun getCourseData(): CourseData {
         failOnLoad?.let { throw it }
@@ -121,6 +124,16 @@ class FakeCourseRepository(
             current.copy(
                 studyStreak = StreakCalculator.recordActivity(current.studyStreak, today),
             )
+        }
+    }
+
+    override suspend fun restoreProgress(incoming: CourseProgress, mode: BackupRestoreMode) {
+        restoreCalls += incoming to mode
+        progressState.update { current ->
+            when (mode) {
+                BackupRestoreMode.MERGE -> BackupManager.mergeProgress(current, incoming)
+                BackupRestoreMode.REPLACE -> incoming
+            }
         }
     }
 
