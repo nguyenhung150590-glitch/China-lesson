@@ -64,6 +64,17 @@ class DefaultCourseRepositoryTest {
             }
         }
 
+        override suspend fun recordQuizScore(scoreKey: String, score: Int) {
+            state.update { current ->
+                val existing = current.quizBestScores[scoreKey]
+                if (existing == null || score > existing) {
+                    current.copy(quizBestScores = current.quizBestScores + (scoreKey to score))
+                } else {
+                    current
+                }
+            }
+        }
+
         override suspend fun resetProgress() {
             state.value = CourseProgress()
         }
@@ -120,6 +131,8 @@ class DefaultCourseRepositoryTest {
         repository.setGrammarUnderstood("l2_g1", true)
         repository.markExerciseCompleted("l2_s1")
         repository.toggleStarredVocab("l2_v1")
+        repository.recordQuizScore("lesson_2:LISTEN_TO_VI", 7)
+        repository.recordQuizScore("lesson_2:LISTEN_TO_VI", 5)
 
         assertEquals(
             CourseProgress(
@@ -127,6 +140,7 @@ class DefaultCourseRepositoryTest {
                 understoodGrammarIds = setOf("l2_g1"),
                 completedExerciseIds = setOf("l2_s1"),
                 starredVocabIds = setOf("l2_v1"),
+                quizBestScores = mapOf("lesson_2:LISTEN_TO_VI" to 7),
             ),
             repository.progress.first(),
         )

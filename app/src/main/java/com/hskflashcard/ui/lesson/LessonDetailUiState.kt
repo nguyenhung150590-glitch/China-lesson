@@ -21,6 +21,8 @@ data class LessonDetailUiState(
     val vocabProgress: StepProgress = StepProgress(),
     val grammarProgress: StepProgress = StepProgress(),
     val exerciseProgress: StepProgress = StepProgress(),
+    val bestQuizScore: Int? = null,
+    val quizMaxQuestions: Int = 0,
     val isNotFound: Boolean = false,
     val errorMessage: String? = null,
 ) {

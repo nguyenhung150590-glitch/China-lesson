@@ -83,6 +83,7 @@ class HomeViewModel(
             completedExerciseCount = lessonItems.sumOf { it.completedExerciseCount },
             totalExerciseCount = lessonItems.sumOf { it.totalExerciseCount },
             starredVocabCount = starredVocabCount,
+            quizBestScoresCount = progress.quizBestScores.size,
             lessons = lessonItems,
             errorMessage = null,
         )

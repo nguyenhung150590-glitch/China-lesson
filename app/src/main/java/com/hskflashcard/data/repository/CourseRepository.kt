@@ -24,6 +24,8 @@ interface CourseRepository {
 
     suspend fun toggleStarredVocab(vocabId: String)
 
+    suspend fun recordQuizScore(scoreKey: String, score: Int)
+
     suspend fun resetProgress()
 }
 
@@ -66,6 +68,10 @@ class DefaultCourseRepository(
 
     override suspend fun toggleStarredVocab(vocabId: String) {
         progressStorage.toggleStarredVocab(vocabId)
+    }
+
+    override suspend fun recordQuizScore(scoreKey: String, score: Int) {
+        progressStorage.recordQuizScore(scoreKey, score)
     }
 
     override suspend fun resetProgress() {

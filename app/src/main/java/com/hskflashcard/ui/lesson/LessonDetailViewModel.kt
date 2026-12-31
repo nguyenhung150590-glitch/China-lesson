@@ -5,6 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.Lesson
 import com.hskflashcard.data.repository.CourseRepository
+import com.hskflashcard.ui.quiz.QuizGenerator
+import com.hskflashcard.ui.quiz.QuizMode
+import com.hskflashcard.ui.quiz.QuizScope
+import com.hskflashcard.ui.quiz.quizBestScoreKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,8 +55,13 @@ class LessonDetailViewModel(
         }
     }
 
-    private fun buildUiState(lesson: Lesson, progress: CourseProgress): LessonDetailUiState =
-        LessonDetailUiState(
+    private fun buildUiState(lesson: Lesson, progress: CourseProgress): LessonDetailUiState {
+        val lessonScope = QuizScope.Lesson(lesson.id)
+        val bestQuizScore = QuizMode.entries
+            .mapNotNull { mode -> progress.quizBestScores[quizBestScoreKey(lessonScope, mode)] }
+            .maxOrNull()
+
+        return LessonDetailUiState(
             isLoading = false,
             lessonId = lesson.id,
             lessonNumber = lesson.lessonNumber,
@@ -71,5 +80,8 @@ class LessonDetailViewModel(
                 completed = lesson.sentenceExercises.count { it.id in progress.completedExerciseIds },
                 total = lesson.sentenceExercises.size,
             ),
+            bestQuizScore = bestQuizScore,
+            quizMaxQuestions = minOf(lesson.vocabularies.size, QuizGenerator.DEFAULT_MAX_QUESTIONS),
         )
+    }
 }

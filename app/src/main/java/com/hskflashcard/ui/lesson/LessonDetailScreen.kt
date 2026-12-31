@@ -18,6 +18,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hskflashcard.ui.components.LoadingState
 import com.hskflashcard.ui.components.MessageState
+import com.hskflashcard.ui.quiz.QuizGenerator
 import com.hskflashcard.ui.theme.extendedColors
 import kotlin.math.roundToInt
 
@@ -52,6 +54,7 @@ fun LessonDetailScreen(
     onOpenFlashcards: () -> Unit,
     onOpenGrammar: () -> Unit,
     onOpenExercises: () -> Unit,
+    onOpenQuiz: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -118,7 +121,7 @@ fun LessonDetailScreen(
                     LessonHeroCard(uiState = uiState)
 
                     Text(
-                        text = "Lộ trình 3 bước",
+                        text = "Lộ trình 4 bước",
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(top = 6.dp, start = 4.dp),
                     )
@@ -151,6 +154,30 @@ fun LessonDetailScreen(
                         icon = Icons.Rounded.Extension,
                         progress = uiState.exerciseProgress,
                         onClick = onOpenExercises,
+                    )
+
+                    val quizBest = uiState.bestQuizScore
+                    val quizTotal = uiState.quizMaxQuestions
+                    val quizProgress = StepProgress(
+                        completed = quizBest ?: 0,
+                        total = quizTotal,
+                    )
+                    ActivityStepCard(
+                        stepLabel = "Bước 4",
+                        title = "Luyện nghe & Trắc nghiệm",
+                        subtitle = when {
+                            uiState.vocabProgress.total < QuizGenerator.MIN_WORDS_FOR_QUIZ ->
+                                "Cần ít nhất 4 từ vựng"
+                            quizBest != null ->
+                                "Kỷ lục cao nhất: $quizBest/$quizTotal"
+                            else ->
+                                "Sẵn sàng kiểm tra ($quizTotal câu)"
+                        },
+                        description = "3 chế độ: Nghe → Việt, Hán → Việt và Việt → Hán.",
+                        icon = Icons.Rounded.Headphones,
+                        progress = quizProgress,
+                        onClick = onOpenQuiz,
+                        isEnabled = uiState.vocabProgress.total >= QuizGenerator.MIN_WORDS_FOR_QUIZ,
                     )
                 }
             }
@@ -229,6 +256,7 @@ private fun ActivityStepCard(
     icon: ImageVector,
     progress: StepProgress,
     onClick: () -> Unit,
+    isEnabled: Boolean = progress.total > 0,
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = progress.progressFraction,
@@ -238,7 +266,7 @@ private fun ActivityStepCard(
 
     ElevatedCard(
         onClick = onClick,
-        enabled = progress.total > 0,
+        enabled = isEnabled,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
     ) {

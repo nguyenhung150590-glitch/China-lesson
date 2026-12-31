@@ -18,6 +18,8 @@ import com.hskflashcard.ui.flashcard.FlashcardViewModel
 import com.hskflashcard.ui.grammar.GrammarViewModel
 import com.hskflashcard.ui.home.HomeViewModel
 import com.hskflashcard.ui.lesson.LessonDetailViewModel
+import com.hskflashcard.ui.quiz.QuizScope
+import com.hskflashcard.ui.quiz.QuizViewModel
 
 interface AppContainer {
     val courseRepository: CourseRepository
@@ -36,6 +38,10 @@ interface AppContainer {
     fun grammarViewModelFactory(lessonId: String): ViewModelProvider.Factory
 
     fun sentenceExerciseViewModelFactory(lessonId: String): ViewModelProvider.Factory
+
+    fun lessonQuizViewModelFactory(lessonId: String): ViewModelProvider.Factory
+
+    fun starredQuizViewModelFactory(): ViewModelProvider.Factory
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -115,6 +121,28 @@ class DefaultAppContainer(context: Context) : AppContainer {
             initializer {
                 SentenceExerciseViewModel(
                     lessonId = lessonId,
+                    courseRepository = courseRepository,
+                    ttsSpeaker = ttsSpeaker,
+                )
+            }
+        }
+
+    override fun lessonQuizViewModelFactory(lessonId: String): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                QuizViewModel(
+                    scope = QuizScope.Lesson(lessonId),
+                    courseRepository = courseRepository,
+                    ttsSpeaker = ttsSpeaker,
+                )
+            }
+        }
+
+    override fun starredQuizViewModelFactory(): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                QuizViewModel(
+                    scope = QuizScope.Starred,
                     courseRepository = courseRepository,
                     ttsSpeaker = ttsSpeaker,
                 )

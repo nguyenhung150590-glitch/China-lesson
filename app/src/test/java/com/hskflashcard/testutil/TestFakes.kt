@@ -70,6 +70,18 @@ class FakeCourseRepository(
         }
     }
 
+    override suspend fun recordQuizScore(scoreKey: String, score: Int) {
+        if (score < 0 || scoreKey.isBlank()) return
+        progressState.update { current ->
+            val existing = current.quizBestScores[scoreKey]
+            if (existing == null || score > existing) {
+                current.copy(quizBestScores = current.quizBestScores + (scoreKey to score))
+            } else {
+                current
+            }
+        }
+    }
+
     override suspend fun resetProgress() {
         resetCount += 1
         progressState.value = CourseProgress()

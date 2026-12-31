@@ -106,4 +106,25 @@ class HomeViewModelTest {
         assertFalse(state.isLoading)
         assertEquals("Asset read failed", state.errorMessage)
     }
+
+    @Test
+    fun hasAnyProgressIsTrueWhenOnlyQuizBestScoresExist() = runTest {
+        val repository = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            initialProgress = CourseProgress(
+                quizBestScores = mapOf("lesson_2:LISTEN_TO_VI" to 5),
+            ),
+        )
+        val viewModel = HomeViewModel(repository)
+        advanceUntilIdle()
+
+        assertEquals(1, viewModel.uiState.value.quizBestScoresCount)
+        assertTrue(viewModel.uiState.value.hasAnyProgress)
+
+        viewModel.resetProgress()
+        advanceUntilIdle()
+
+        assertEquals(0, viewModel.uiState.value.quizBestScoresCount)
+        assertFalse(viewModel.uiState.value.hasAnyProgress)
+    }
 }

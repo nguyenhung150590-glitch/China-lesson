@@ -95,7 +95,56 @@ class ProgressDataStoreTest {
     }
 
     @Test
-    fun resetProgressClearsAllFourProgressSets() = runTest {
+    fun recordQuizScoreUpdatesOnlyWhenHigherAndHandlesMultipleKeys() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { tempFolder.newFile("progress_quiz.preferences_pb") },
+        )
+        val storage = ProgressDataStore(dataStore)
+
+        storage.recordQuizScore("lesson_2:LISTEN_TO_VI", 6)
+        storage.recordQuizScore("lesson_2:LISTEN_TO_VI", 4)
+        storage.recordQuizScore("lesson_2:LISTEN_TO_VI", 6)
+        storage.recordQuizScore("lesson_2:HANZI_TO_VI", 8)
+
+        assertEquals(
+            mapOf(
+                "lesson_2:LISTEN_TO_VI" to 6,
+                "lesson_2:HANZI_TO_VI" to 8,
+            ),
+            storage.progress.first().quizBestScores,
+        )
+
+        storage.recordQuizScore("lesson_2:LISTEN_TO_VI", 9)
+
+        assertEquals(
+            mapOf(
+                "lesson_2:LISTEN_TO_VI" to 9,
+                "lesson_2:HANZI_TO_VI" to 8,
+            ),
+            storage.progress.first().quizBestScores,
+        )
+    }
+
+    @Test
+    fun malformedQuizBestScoresJsonFallsBackToEmptyMap() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { tempFolder.newFile("progress_corrupt_quiz.preferences_pb") },
+        )
+        dataStore.updateData { prefs ->
+            prefs.toMutablePreferences().apply {
+                this[ProgressDataStore.QUIZ_BEST_SCORES_JSON_KEY] = "{not-valid-json"
+            }
+        }
+        val storage = ProgressDataStore(dataStore)
+
+        assertEquals(emptyMap<String, Int>(), storage.progress.first().quizBestScores)
+        assertEquals(emptyMap<String, Int>(), ProgressDataStore.parseQuizBestScores("[]"))
+    }
+
+    @Test
+    fun resetProgressClearsAllFiveProgressEntries() = runTest {
         val dataStore = PreferenceDataStoreFactory.create(
             scope = backgroundScope,
             produceFile = { tempFolder.newFile("progress_reset.preferences_pb") },
@@ -106,6 +155,7 @@ class ProgressDataStoreTest {
         storage.setGrammarUnderstood("l2_g1", true)
         storage.markExerciseCompleted("l2_s1")
         storage.toggleStarredVocab("l2_v2")
+        storage.recordQuizScore("lesson_2:LISTEN_TO_VI", 7)
 
         storage.resetProgress()
 

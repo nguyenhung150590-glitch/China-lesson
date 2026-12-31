@@ -167,7 +167,7 @@ fun HomeScreen(
             title = { Text(text = "Đặt lại tiến độ?") },
             text = {
                 Text(
-                    text = "Toàn bộ từ vựng đã thuộc, từ khó đã gắn sao, điểm ngữ pháp đã hiểu và bài tập ghép câu đã hoàn thành sẽ bị xóa để bạn học lại từ đầu.",
+                    text = "Toàn bộ từ vựng đã thuộc, từ khó đã gắn sao, điểm ngữ pháp đã hiểu, bài tập ghép câu đã hoàn thành và kỷ lục Quiz sẽ bị xóa để bạn học lại từ đầu.",
                 )
             },
             confirmButton = {

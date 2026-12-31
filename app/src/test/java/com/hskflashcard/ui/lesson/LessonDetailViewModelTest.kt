@@ -63,4 +63,23 @@ class LessonDetailViewModelTest {
         assertFalse(state.isLoading)
         assertTrue(state.isNotFound)
     }
+
+    @Test
+    fun bestQuizScoreUsesMaxAcrossLessonModes() = runTest {
+        val repository = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            initialProgress = CourseProgress(
+                quizBestScores = mapOf(
+                    "lesson_2:LISTEN_TO_VI" to 2,
+                    "lesson_2:HANZI_TO_VI" to 3,
+                    "lesson_3:VI_TO_HANZI" to 10,
+                ),
+            ),
+        )
+        val viewModel = LessonDetailViewModel("lesson_2", repository)
+        advanceUntilIdle()
+
+        assertEquals(3, viewModel.uiState.value.bestQuizScore)
+        assertEquals(3, viewModel.uiState.value.quizMaxQuestions)
+    }
 }

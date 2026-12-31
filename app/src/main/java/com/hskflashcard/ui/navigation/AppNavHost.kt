@@ -24,6 +24,8 @@ import com.hskflashcard.ui.home.HomeScreen
 import com.hskflashcard.ui.home.HomeViewModel
 import com.hskflashcard.ui.lesson.LessonDetailScreen
 import com.hskflashcard.ui.lesson.LessonDetailViewModel
+import com.hskflashcard.ui.quiz.QuizScreen
+import com.hskflashcard.ui.quiz.QuizViewModel
 
 @Composable
 fun AppNavHost(
@@ -72,6 +74,9 @@ fun AppNavHost(
                 onOpenStarredFlashcards = {
                     navController.navigate(Screen.StarredFlashcard.route)
                 },
+                onOpenStarredQuiz = {
+                    navController.navigate(Screen.StarredQuiz.route)
+                },
             )
         }
 
@@ -93,6 +98,27 @@ fun AppNavHost(
                 onSpeakWordNormal = viewModel::speakCurrentWordNormal,
                 onSpeakWordSlow = viewModel::speakCurrentWordSlow,
                 onSpeakExample = viewModel::speakCurrentExample,
+            )
+        }
+
+        composable(route = Screen.StarredQuiz.route) {
+            val viewModel: QuizViewModel = viewModel(
+                key = "quiz_starred",
+                factory = appContainer.starredQuizViewModelFactory(),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            QuizScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onSelectMode = viewModel::selectMode,
+                onSelectOption = viewModel::selectOption,
+                onNextQuestion = viewModel::nextQuestion,
+                onRestartQuiz = viewModel::restartQuiz,
+                onSpeakCurrentNormal = viewModel::speakCurrentWordNormal,
+                onSpeakCurrentSlow = viewModel::speakCurrentWordSlow,
+                onSpeakWordNormal = viewModel::speakWordNormal,
+                onSpeakWordSlow = viewModel::speakWordSlow,
             )
         }
 
@@ -118,6 +144,9 @@ fun AppNavHost(
                 },
                 onOpenExercises = {
                     navController.navigate(Screen.SentenceExercise.createRoute(lessonId))
+                },
+                onOpenQuiz = {
+                    navController.navigate(Screen.LessonQuiz.createRoute(lessonId))
                 },
             )
         }
@@ -191,6 +220,31 @@ fun AppNavHost(
                 onRestartSession = viewModel::restartSession,
                 onSpeakCorrectSentence = viewModel::speakCorrectSentence,
                 onSpeakCorrectSentenceSlow = viewModel::speakCorrectSentenceSlow,
+            )
+        }
+
+        composable(
+            route = Screen.LessonQuiz.route,
+            arguments = listOf(navArgument(Screen.ARG_LESSON_ID) { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val lessonId = backStackEntry.arguments?.getString(Screen.ARG_LESSON_ID).orEmpty()
+            val viewModel: QuizViewModel = viewModel(
+                key = "quiz_$lessonId",
+                factory = appContainer.lessonQuizViewModelFactory(lessonId),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            QuizScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onSelectMode = viewModel::selectMode,
+                onSelectOption = viewModel::selectOption,
+                onNextQuestion = viewModel::nextQuestion,
+                onRestartQuiz = viewModel::restartQuiz,
+                onSpeakCurrentNormal = viewModel::speakCurrentWordNormal,
+                onSpeakCurrentSlow = viewModel::speakCurrentWordSlow,
+                onSpeakWordNormal = viewModel::speakWordNormal,
+                onSpeakWordSlow = viewModel::speakWordSlow,
             )
         }
     }
