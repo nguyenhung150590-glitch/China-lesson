@@ -1,6 +1,8 @@
 package com.hskflashcard.ui.home
 
 import com.hskflashcard.data.model.CourseProgress
+import com.hskflashcard.data.model.SrsCardState
+import com.hskflashcard.data.model.StudyStreakState
 import com.hskflashcard.testutil.FakeCourseRepository
 import com.hskflashcard.testutil.MainDispatcherRule
 import com.hskflashcard.testutil.TestCourseFixtures
@@ -126,5 +128,71 @@ class HomeViewModelTest {
 
         assertEquals(0, viewModel.uiState.value.quizBestScoresCount)
         assertFalse(viewModel.uiState.value.hasAnyProgress)
+    }
+
+    @Test
+    fun dueSrsCountFiltersUnknownAndFutureWordsAndRefreshDateUpdatesAcrossMidnight() = runTest {
+        var today = 20_001L
+        val repository = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            initialProgress = CourseProgress(
+                srsStates = mapOf(
+                    "l2_v1" to SrsCardState("l2_v1", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 20_000L),
+                    "l2_v2" to SrsCardState("l2_v2", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 20_001L),
+                    "l3_v1" to SrsCardState("l3_v1", intervalDays = 2, repetitions = 1, nextReviewEpochDay = 20_002L),
+                    "unknown_v" to SrsCardState("unknown_v", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 19_999L),
+                ),
+                studyStreak = StudyStreakState(currentStreak = 3, longestStreak = 5, lastStudyEpochDay = 20_000L),
+            ),
+        )
+
+        val viewModel = HomeViewModel(repository) { today }
+        advanceUntilIdle()
+
+        // Day 20_001: l2_v1 & l2_v2 due (l3_v1 future, unknown_v ignored); streak studied yesterday -> still active.
+        val day1 = viewModel.uiState.value
+        assertEquals(3, day1.srsTrackedCount)
+        assertEquals(2, day1.dueSrsCount)
+        assertEquals(3, day1.currentStreak)
+        assertEquals(5, day1.longestStreak)
+        assertTrue(day1.hasAnyProgress)
+
+        // Advance to day 20_002: l3_v1 becomes due and streak expires to 0 while longest stays 5.
+        today = 20_002L
+        viewModel.refreshDate()
+        advanceUntilIdle()
+
+        val day2 = viewModel.uiState.value
+        assertEquals(3, day2.dueSrsCount)
+        assertEquals(0, day2.currentStreak)
+        assertEquals(5, day2.longestStreak)
+    }
+
+    @Test
+    fun hasAnyProgressIsTrueWhenOnlySrsStatesOrStudyStreakExist() = runTest {
+        val srsOnlyRepo = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            initialProgress = CourseProgress(
+                srsStates = mapOf(
+                    "l2_v1" to SrsCardState("l2_v1", intervalDays = 4, repetitions = 1, nextReviewEpochDay = 20_004L),
+                ),
+            ),
+        )
+        val srsVm = HomeViewModel(srsOnlyRepo) { 20_000L }
+        advanceUntilIdle()
+        assertTrue(srsVm.uiState.value.hasSrsData)
+        assertTrue(srsVm.uiState.value.hasAnyProgress)
+        assertEquals(0, srsVm.uiState.value.dueSrsCount)
+
+        val streakOnlyRepo = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            initialProgress = CourseProgress(
+                studyStreak = StudyStreakState(currentStreak = 1, longestStreak = 1, lastStudyEpochDay = 20_000L),
+            ),
+        )
+        val streakVm = HomeViewModel(streakOnlyRepo) { 20_000L }
+        advanceUntilIdle()
+        assertTrue(streakVm.uiState.value.hasStudyStreakHistory)
+        assertTrue(streakVm.uiState.value.hasAnyProgress)
     }
 }

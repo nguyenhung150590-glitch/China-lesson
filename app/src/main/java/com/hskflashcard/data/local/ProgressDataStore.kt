@@ -9,7 +9,13 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.hskflashcard.data.model.CourseProgress
+import com.hskflashcard.data.model.SrsCardState
+import com.hskflashcard.data.model.SrsRating
+import com.hskflashcard.data.model.StudyStreakState
+import com.hskflashcard.domain.srs.SrsScheduler
+import com.hskflashcard.domain.srs.StreakCalculator
 import java.io.IOException
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -33,11 +39,16 @@ interface ProgressStorage {
 
     suspend fun recordQuizScore(scoreKey: String, score: Int)
 
+    suspend fun recordSrsReview(vocabId: String, rating: SrsRating)
+
+    suspend fun recordStudyActivity()
+
     suspend fun resetProgress()
 }
 
 class ProgressDataStore(
     private val dataStore: DataStore<Preferences>,
+    private val todayEpochDayProvider: () -> Long = { LocalDate.now().toEpochDay() },
 ) : ProgressStorage {
 
     override val progress: Flow<CourseProgress> = dataStore.data
@@ -55,6 +66,8 @@ class ProgressDataStore(
                 completedExerciseIds = preferences[COMPLETED_EXERCISE_IDS_KEY].orEmpty(),
                 starredVocabIds = preferences[STARRED_VOCAB_IDS_KEY].orEmpty(),
                 quizBestScores = parseQuizBestScores(preferences[QUIZ_BEST_SCORES_JSON_KEY]),
+                srsStates = parseSrsStates(preferences[SRS_STATES_JSON_KEY]),
+                studyStreak = parseStudyStreak(preferences[STUDY_STREAK_JSON_KEY]),
             )
         }
 
@@ -101,7 +114,45 @@ class ProgressDataStore(
             val existing = current[scoreKey]
             if (existing == null || score > existing) {
                 val updated = current + (scoreKey to score)
-                preferences[QUIZ_BEST_SCORES_JSON_KEY] = quizScoresJson.encodeToString(updated)
+                preferences[QUIZ_BEST_SCORES_JSON_KEY] = progressJson.encodeToString(updated)
+            }
+        }
+    }
+
+    override suspend fun recordSrsReview(vocabId: String, rating: SrsRating) {
+        if (vocabId.isBlank()) return
+        dataStore.edit { preferences ->
+            val today = todayEpochDayProvider()
+            val currentSrs = parseSrsStates(preferences[SRS_STATES_JSON_KEY])
+            val nextCardState = SrsScheduler.schedule(
+                currentState = currentSrs[vocabId],
+                vocabId = vocabId,
+                rating = rating,
+                todayEpochDay = today,
+            )
+            preferences[SRS_STATES_JSON_KEY] = progressJson.encodeToString(
+                currentSrs + (vocabId to nextCardState),
+            )
+
+            // Sync learned status upward only; never unlearn on AGAIN or HARD.
+            if (rating == SrsRating.GOOD || rating == SrsRating.EASY) {
+                preferences[LEARNED_VOCAB_IDS_KEY] =
+                    preferences[LEARNED_VOCAB_IDS_KEY].orEmpty() + vocabId
+            }
+
+            val currentStreak = parseStudyStreak(preferences[STUDY_STREAK_JSON_KEY])
+            val updatedStreak = StreakCalculator.recordActivity(currentStreak, today)
+            preferences[STUDY_STREAK_JSON_KEY] = progressJson.encodeToString(updatedStreak)
+        }
+    }
+
+    override suspend fun recordStudyActivity() {
+        dataStore.edit { preferences ->
+            val today = todayEpochDayProvider()
+            val currentStreak = parseStudyStreak(preferences[STUDY_STREAK_JSON_KEY])
+            val updatedStreak = StreakCalculator.recordActivity(currentStreak, today)
+            if (updatedStreak != currentStreak) {
+                preferences[STUDY_STREAK_JSON_KEY] = progressJson.encodeToString(updatedStreak)
             }
         }
     }
@@ -113,6 +164,8 @@ class ProgressDataStore(
             preferences.remove(COMPLETED_EXERCISE_IDS_KEY)
             preferences.remove(STARRED_VOCAB_IDS_KEY)
             preferences.remove(QUIZ_BEST_SCORES_JSON_KEY)
+            preferences.remove(SRS_STATES_JSON_KEY)
+            preferences.remove(STUDY_STREAK_JSON_KEY)
         }
     }
 
@@ -122,15 +175,38 @@ class ProgressDataStore(
         val COMPLETED_EXERCISE_IDS_KEY = stringSetPreferencesKey("completed_exercise_ids")
         val STARRED_VOCAB_IDS_KEY = stringSetPreferencesKey("starred_vocab_ids")
         val QUIZ_BEST_SCORES_JSON_KEY = stringPreferencesKey("quiz_best_scores_json")
+        val SRS_STATES_JSON_KEY = stringPreferencesKey("srs_states_json")
+        val STUDY_STREAK_JSON_KEY = stringPreferencesKey("study_streak_json")
 
-        private val quizScoresJson = Json { ignoreUnknownKeys = true }
+        private val progressJson = Json {
+            ignoreUnknownKeys = true
+            encodeDefaults = true
+        }
 
         internal fun parseQuizBestScores(rawJson: String?): Map<String, Int> {
             if (rawJson.isNullOrBlank()) return emptyMap()
             return try {
-                quizScoresJson.decodeFromString<Map<String, Int>>(rawJson)
+                progressJson.decodeFromString<Map<String, Int>>(rawJson)
             } catch (_: Exception) {
                 emptyMap()
+            }
+        }
+
+        internal fun parseSrsStates(rawJson: String?): Map<String, SrsCardState> {
+            if (rawJson.isNullOrBlank()) return emptyMap()
+            return try {
+                progressJson.decodeFromString<Map<String, SrsCardState>>(rawJson)
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        }
+
+        internal fun parseStudyStreak(rawJson: String?): StudyStreakState {
+            if (rawJson.isNullOrBlank()) return StudyStreakState()
+            return try {
+                progressJson.decodeFromString<StudyStreakState>(rawJson)
+            } catch (_: Exception) {
+                StudyStreakState()
             }
         }
     }

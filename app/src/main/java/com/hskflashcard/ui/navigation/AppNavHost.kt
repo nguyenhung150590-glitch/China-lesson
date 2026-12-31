@@ -52,7 +52,11 @@ fun AppNavHost(
                 onOpenDictionary = {
                     navController.navigate(Screen.Dictionary.route)
                 },
+                onOpenDueFlashcards = {
+                    navController.navigate(Screen.DueFlashcard.route)
+                },
                 onResetProgress = viewModel::resetProgress,
+                onRefreshDate = viewModel::refreshDate,
             )
         }
 
@@ -92,8 +96,27 @@ fun AppNavHost(
                 onBackClick = { navController.popBackStack() },
                 onToggleFlip = viewModel::toggleFlip,
                 onToggleStar = viewModel::toggleCurrentCardStar,
-                onNotRemembered = viewModel::onNotRemembered,
-                onLearned = viewModel::onLearned,
+                onRateCard = viewModel::onRateCard,
+                onStartReviewAll = viewModel::startReviewAll,
+                onSpeakWordNormal = viewModel::speakCurrentWordNormal,
+                onSpeakWordSlow = viewModel::speakCurrentWordSlow,
+                onSpeakExample = viewModel::speakCurrentExample,
+            )
+        }
+
+        composable(route = Screen.DueFlashcard.route) {
+            val viewModel: FlashcardViewModel = viewModel(
+                key = "flashcard_due",
+                factory = appContainer.dueFlashcardViewModelFactory(),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            FlashcardScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onToggleFlip = viewModel::toggleFlip,
+                onToggleStar = viewModel::toggleCurrentCardStar,
+                onRateCard = viewModel::onRateCard,
                 onStartReviewAll = viewModel::startReviewAll,
                 onSpeakWordNormal = viewModel::speakCurrentWordNormal,
                 onSpeakWordSlow = viewModel::speakCurrentWordSlow,
@@ -167,8 +190,7 @@ fun AppNavHost(
                 onBackClick = { navController.popBackStack() },
                 onToggleFlip = viewModel::toggleFlip,
                 onToggleStar = viewModel::toggleCurrentCardStar,
-                onNotRemembered = viewModel::onNotRemembered,
-                onLearned = viewModel::onLearned,
+                onRateCard = viewModel::onRateCard,
                 onStartReviewAll = viewModel::startReviewAll,
                 onSpeakWordNormal = viewModel::speakCurrentWordNormal,
                 onSpeakWordSlow = viewModel::speakCurrentWordSlow,

@@ -176,6 +176,7 @@ class SentenceExerciseViewModel(
             ttsSpeaker.speakNormal(exercise.correctSentence)
             viewModelScope.launch {
                 courseRepository.markExerciseCompleted(exercise.id)
+                courseRepository.recordStudyActivity()
             }
         } else {
             _uiState.update { it.copy(checkState = ExerciseCheckState.INCORRECT) }

@@ -5,6 +5,7 @@ import com.hskflashcard.data.local.ProgressStorage
 import com.hskflashcard.data.model.CourseData
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.Lesson
+import com.hskflashcard.data.model.SrsRating
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -25,6 +26,10 @@ interface CourseRepository {
     suspend fun toggleStarredVocab(vocabId: String)
 
     suspend fun recordQuizScore(scoreKey: String, score: Int)
+
+    suspend fun recordSrsReview(vocabId: String, rating: SrsRating)
+
+    suspend fun recordStudyActivity()
 
     suspend fun resetProgress()
 }
@@ -72,6 +77,14 @@ class DefaultCourseRepository(
 
     override suspend fun recordQuizScore(scoreKey: String, score: Int) {
         progressStorage.recordQuizScore(scoreKey, score)
+    }
+
+    override suspend fun recordSrsReview(vocabId: String, rating: SrsRating) {
+        progressStorage.recordSrsReview(vocabId, rating)
+    }
+
+    override suspend fun recordStudyActivity() {
+        progressStorage.recordStudyActivity()
     }
 
     override suspend fun resetProgress() {

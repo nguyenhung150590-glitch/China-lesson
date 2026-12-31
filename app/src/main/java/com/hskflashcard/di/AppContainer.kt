@@ -35,6 +35,8 @@ interface AppContainer {
 
     fun starredFlashcardViewModelFactory(): ViewModelProvider.Factory
 
+    fun dueFlashcardViewModelFactory(): ViewModelProvider.Factory
+
     fun grammarViewModelFactory(lessonId: String): ViewModelProvider.Factory
 
     fun sentenceExerciseViewModelFactory(lessonId: String): ViewModelProvider.Factory
@@ -99,6 +101,17 @@ class DefaultAppContainer(context: Context) : AppContainer {
             initializer {
                 FlashcardViewModel(
                     deckSource = FlashcardDeckSource.Starred,
+                    courseRepository = courseRepository,
+                    ttsSpeaker = ttsSpeaker,
+                )
+            }
+        }
+
+    override fun dueFlashcardViewModelFactory(): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                FlashcardViewModel(
+                    deckSource = FlashcardDeckSource.Due,
                     courseRepository = courseRepository,
                     ttsSpeaker = ttsSpeaker,
                 )

@@ -130,8 +130,10 @@ class QuizViewModelTest {
         val q1Wrong = q1.options.first { !it.isCorrect }
         viewModel.selectOption(q1.targetWord.id)
         viewModel.selectOption(q1Wrong.word.id)
+        advanceUntilIdle()
         assertEquals(q1.targetWord.id, viewModel.uiState.value.selectedOptionWordId)
         assertEquals(1, viewModel.uiState.value.score)
+        assertEquals(1, repository.studyActivityCount)
         assertTrue(viewModel.uiState.value.wrongAnswers.isEmpty())
 
         viewModel.nextQuestion()
@@ -141,7 +143,9 @@ class QuizViewModelTest {
         val q2 = viewModel.uiState.value.currentQuestion!!
         val q2Wrong = q2.options.first { !it.isCorrect }
         viewModel.selectOption(q2Wrong.word.id)
+        advanceUntilIdle()
         assertEquals(1, viewModel.uiState.value.score)
+        assertEquals(2, repository.studyActivityCount)
         assertEquals(listOf(q2.targetWord.id), viewModel.uiState.value.wrongAnswers.map { it.question.targetWord.id })
 
         viewModel.nextQuestion()
@@ -156,6 +160,7 @@ class QuizViewModelTest {
         val done = viewModel.uiState.value
         assertTrue(done.isCompleted)
         assertEquals(2, done.score)
+        assertEquals(3, repository.studyActivityCount)
         assertEquals(1, done.previousBestScore)
         assertEquals(2, done.currentBestScore)
         assertTrue(done.isNewBestScore)

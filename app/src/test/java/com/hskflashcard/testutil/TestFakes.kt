@@ -9,8 +9,12 @@ import com.hskflashcard.data.model.GrammarMistake
 import com.hskflashcard.data.model.GrammarPoint
 import com.hskflashcard.data.model.Lesson
 import com.hskflashcard.data.model.SentenceExercise
+import com.hskflashcard.data.model.SrsRating
 import com.hskflashcard.data.model.VocabWord
 import com.hskflashcard.data.repository.CourseRepository
+import com.hskflashcard.domain.srs.SrsScheduler
+import com.hskflashcard.domain.srs.StreakCalculator
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,12 +25,16 @@ class FakeCourseRepository(
     private val courseData: CourseData,
     initialProgress: CourseProgress = CourseProgress(),
     private val failOnLoad: Exception? = null,
+    private val todayEpochDayProvider: () -> Long = { LocalDate.now().toEpochDay() },
 ) : CourseRepository {
 
     private val progressState = MutableStateFlow(initialProgress)
 
     var resetCount: Int = 0
         private set
+    var studyActivityCount: Int = 0
+        private set
+    val srsReviewCalls = mutableListOf<Pair<String, SrsRating>>()
 
     override suspend fun getCourseData(): CourseData {
         failOnLoad?.let { throw it }
@@ -79,6 +87,40 @@ class FakeCourseRepository(
             } else {
                 current
             }
+        }
+    }
+
+    override suspend fun recordSrsReview(vocabId: String, rating: SrsRating) {
+        srsReviewCalls += vocabId to rating
+        val today = todayEpochDayProvider()
+        progressState.update { current ->
+            val nextSrs = SrsScheduler.schedule(
+                currentState = current.srsStates[vocabId],
+                vocabId = vocabId,
+                rating = rating,
+                todayEpochDay = today,
+            )
+            val updatedLearned = if (rating == SrsRating.GOOD || rating == SrsRating.EASY) {
+                current.learnedVocabIds + vocabId
+            } else {
+                current.learnedVocabIds
+            }
+            val updatedStreak = StreakCalculator.recordActivity(current.studyStreak, today)
+            current.copy(
+                learnedVocabIds = updatedLearned,
+                srsStates = current.srsStates + (vocabId to nextSrs),
+                studyStreak = updatedStreak,
+            )
+        }
+    }
+
+    override suspend fun recordStudyActivity() {
+        studyActivityCount += 1
+        val today = todayEpochDayProvider()
+        progressState.update { current ->
+            current.copy(
+                studyStreak = StreakCalculator.recordActivity(current.studyStreak, today),
+            )
         }
     }
 

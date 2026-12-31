@@ -38,6 +38,12 @@ data class HomeUiState(
     val totalExerciseCount: Int = 0,
     val starredVocabCount: Int = 0,
     val quizBestScoresCount: Int = 0,
+    val srsTrackedCount: Int = 0,
+    val hasSrsData: Boolean = false,
+    val dueSrsCount: Int = 0,
+    val currentStreak: Int = 0,
+    val longestStreak: Int = 0,
+    val hasStudyStreakHistory: Boolean = false,
     val lessons: List<LessonProgressItem> = emptyList(),
     val errorMessage: String? = null,
 ) {
@@ -51,5 +57,9 @@ data class HomeUiState(
         get() = if (totalItems == 0) 0f else (totalCompletedItems.toFloat() / totalItems).coerceIn(0f, 1f)
 
     val hasAnyProgress: Boolean
-        get() = totalCompletedItems > 0 || starredVocabCount > 0 || quizBestScoresCount > 0
+        get() = totalCompletedItems > 0 ||
+            starredVocabCount > 0 ||
+            quizBestScoresCount > 0 ||
+            hasSrsData ||
+            hasStudyStreakHistory
 }

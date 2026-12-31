@@ -3,9 +3,14 @@ package com.hskflashcard.data
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.hskflashcard.data.local.ProgressDataStore
 import com.hskflashcard.data.model.CourseProgress
+import com.hskflashcard.data.model.SrsCardState
+import com.hskflashcard.data.model.SrsRating
+import com.hskflashcard.data.model.StudyStreakState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -127,35 +132,107 @@ class ProgressDataStoreTest {
     }
 
     @Test
-    fun malformedQuizBestScoresJsonFallsBackToEmptyMap() = runTest {
+    fun recordSrsReviewSyncsLearnedOnlyForGoodAndEasyAndUpdatesStreak() = runTest {
+        var today = 20_000L
         val dataStore = PreferenceDataStoreFactory.create(
             scope = backgroundScope,
-            produceFile = { tempFolder.newFile("progress_corrupt_quiz.preferences_pb") },
+            produceFile = { tempFolder.newFile("progress_srs.preferences_pb") },
+        )
+        val storage = ProgressDataStore(dataStore) { today }
+
+        storage.recordSrsReview("l2_v1", SrsRating.AGAIN)
+        storage.recordSrsReview("l2_v2", SrsRating.HARD)
+        var progress = storage.progress.first()
+        assertTrue(progress.learnedVocabIds.isEmpty())
+        assertEquals(20_000L, progress.srsStates["l2_v1"]?.nextReviewEpochDay)
+        assertEquals(20_001L, progress.srsStates["l2_v2"]?.nextReviewEpochDay)
+        assertEquals(StudyStreakState(currentStreak = 1, longestStreak = 1, lastStudyEpochDay = 20_000L), progress.studyStreak)
+
+        today = 20_001L
+        storage.recordSrsReview("l2_v1", SrsRating.GOOD)
+        storage.recordSrsReview("l2_v3", SrsRating.EASY)
+        progress = storage.progress.first()
+        assertEquals(setOf("l2_v1", "l2_v3"), progress.learnedVocabIds)
+        assertEquals(20_002L, progress.srsStates["l2_v1"]?.nextReviewEpochDay)
+        assertEquals(20_005L, progress.srsStates["l2_v3"]?.nextReviewEpochDay)
+        assertEquals(StudyStreakState(currentStreak = 2, longestStreak = 2, lastStudyEpochDay = 20_001L), progress.studyStreak)
+
+        // Rating AGAIN on an already-learned word must not remove it from learned_vocab_ids.
+        storage.recordSrsReview("l2_v1", SrsRating.AGAIN)
+        progress = storage.progress.first()
+        assertTrue("l2_v1" in progress.learnedVocabIds)
+        assertFalse("l2_v2" in progress.learnedVocabIds)
+        assertEquals(20_001L, progress.srsStates["l2_v1"]?.nextReviewEpochDay)
+    }
+
+    @Test
+    fun recordStudyActivityTracksConsecutiveGapAndBackwardsClock() = runTest {
+        var today = 20_010L
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { tempFolder.newFile("progress_streak.preferences_pb") },
+        )
+        val storage = ProgressDataStore(dataStore) { today }
+
+        storage.recordStudyActivity()
+        assertEquals(StudyStreakState(1, 1, 20_010L), storage.progress.first().studyStreak)
+
+        // Same day & backwards clock leave streak intact.
+        storage.recordStudyActivity()
+        today = 20_009L
+        storage.recordStudyActivity()
+        assertEquals(StudyStreakState(1, 1, 20_010L), storage.progress.first().studyStreak)
+
+        // Consecutive day increments.
+        today = 20_011L
+        storage.recordStudyActivity()
+        assertEquals(StudyStreakState(2, 2, 20_011L), storage.progress.first().studyStreak)
+
+        // Gap resets current to 1 while retaining longest.
+        today = 20_015L
+        storage.recordStudyActivity()
+        assertEquals(StudyStreakState(1, 2, 20_015L), storage.progress.first().studyStreak)
+    }
+
+    @Test
+    fun malformedJsonKeysFallBackSafelyToDefaults() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { tempFolder.newFile("progress_corrupt_all.preferences_pb") },
         )
         dataStore.updateData { prefs ->
             prefs.toMutablePreferences().apply {
                 this[ProgressDataStore.QUIZ_BEST_SCORES_JSON_KEY] = "{not-valid-json"
+                this[ProgressDataStore.SRS_STATES_JSON_KEY] = "[bad"
+                this[ProgressDataStore.STUDY_STREAK_JSON_KEY] = "{broken"
             }
         }
         val storage = ProgressDataStore(dataStore)
 
-        assertEquals(emptyMap<String, Int>(), storage.progress.first().quizBestScores)
+        val progress = storage.progress.first()
+        assertEquals(emptyMap<String, Int>(), progress.quizBestScores)
+        assertEquals(emptyMap<String, SrsCardState>(), progress.srsStates)
+        assertEquals(StudyStreakState(), progress.studyStreak)
         assertEquals(emptyMap<String, Int>(), ProgressDataStore.parseQuizBestScores("[]"))
+        assertEquals(emptyMap<String, SrsCardState>(), ProgressDataStore.parseSrsStates("[]"))
+        assertEquals(StudyStreakState(), ProgressDataStore.parseStudyStreak("[]"))
     }
 
     @Test
-    fun resetProgressClearsAllFiveProgressEntries() = runTest {
+    fun resetProgressClearsAllSevenProgressEntries() = runTest {
         val dataStore = PreferenceDataStoreFactory.create(
             scope = backgroundScope,
             produceFile = { tempFolder.newFile("progress_reset.preferences_pb") },
         )
-        val storage = ProgressDataStore(dataStore)
+        val storage = ProgressDataStore(dataStore) { 20_000L }
 
         storage.markVocabLearned("l2_v1")
         storage.setGrammarUnderstood("l2_g1", true)
         storage.markExerciseCompleted("l2_s1")
         storage.toggleStarredVocab("l2_v2")
         storage.recordQuizScore("lesson_2:LISTEN_TO_VI", 7)
+        storage.recordSrsReview("l2_v3", SrsRating.GOOD)
+        storage.recordStudyActivity()
 
         storage.resetProgress()
 

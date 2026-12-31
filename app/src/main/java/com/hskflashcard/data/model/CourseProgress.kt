@@ -6,4 +6,6 @@ data class CourseProgress(
     val completedExerciseIds: Set<String> = emptySet(),
     val starredVocabIds: Set<String> = emptySet(),
     val quizBestScores: Map<String, Int> = emptyMap(),
+    val srsStates: Map<String, SrsCardState> = emptyMap(),
+    val studyStreak: StudyStreakState = StudyStreakState(),
 )

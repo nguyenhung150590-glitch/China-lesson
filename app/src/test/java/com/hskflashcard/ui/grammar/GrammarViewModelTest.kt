@@ -56,6 +56,7 @@ class GrammarViewModelTest {
         assertEquals(setOf("l2_g1"), repository.progress.first().understoodGrammarIds)
         assertEquals(1, viewModel.uiState.value.understoodCount)
         assertTrue(viewModel.uiState.value.items[0].isUnderstood)
+        assertEquals(1, repository.studyActivityCount)
 
         viewModel.toggleGrammarUnderstood("l2_g1")
         advanceUntilIdle()
@@ -63,6 +64,7 @@ class GrammarViewModelTest {
         assertEquals(emptySet<String>(), repository.progress.first().understoodGrammarIds)
         assertEquals(0, viewModel.uiState.value.understoodCount)
         assertFalse(viewModel.uiState.value.items[0].isUnderstood)
+        assertEquals(1, repository.studyActivityCount)
     }
 
     @Test

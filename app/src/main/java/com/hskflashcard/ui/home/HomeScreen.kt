@@ -17,11 +17,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -44,6 +49,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.hskflashcard.ui.components.LoadingState
 import com.hskflashcard.ui.components.MessageState
 import com.hskflashcard.ui.theme.extendedColors
@@ -55,10 +61,17 @@ fun HomeScreen(
     uiState: HomeUiState,
     onLessonClick: (String) -> Unit,
     onOpenDictionary: () -> Unit,
+    onOpenDueFlashcards: () -> Unit,
     onResetProgress: () -> Unit,
+    onRefreshDate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var showResetDialog by remember { mutableStateOf(false) }
+
+    LifecycleResumeEffect(Unit) {
+        onRefreshDate()
+        onPauseOrDispose {}
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -128,6 +141,13 @@ fun HomeScreen(
                         )
                     }
 
+                    item(key = "daily_streak_srs") {
+                        DailyStreakAndSrsCard(
+                            uiState = uiState,
+                            onOpenDueFlashcards = onOpenDueFlashcards,
+                        )
+                    }
+
                     item(key = "lessons_header") {
                         Text(
                             text = "Danh sách bài học",
@@ -167,7 +187,7 @@ fun HomeScreen(
             title = { Text(text = "Đặt lại tiến độ?") },
             text = {
                 Text(
-                    text = "Toàn bộ từ vựng đã thuộc, từ khó đã gắn sao, điểm ngữ pháp đã hiểu, bài tập ghép câu đã hoàn thành và kỷ lục Quiz sẽ bị xóa để bạn học lại từ đầu.",
+                    text = "Toàn bộ từ vựng đã thuộc, từ khó đã gắn sao, điểm ngữ pháp đã hiểu, bài tập ghép câu đã hoàn thành, kỷ lục Quiz, lịch ôn SRS và chuỗi ngày học sẽ bị xóa để bạn học lại từ đầu.",
                 )
             },
             confirmButton = {
@@ -189,6 +209,139 @@ fun HomeScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun DailyStreakAndSrsCard(
+    uiState: HomeUiState,
+    onOpenDueFlashcards: () -> Unit,
+) {
+    val extendedColors = MaterialTheme.extendedColors
+    val hasActiveStreak = uiState.currentStreak > 0
+
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (hasActiveStreak) {
+                        extendedColors.warningContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    contentColor = if (hasActiveStreak) {
+                        extendedColors.warning
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.size(44.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocalFireDepartment,
+                        contentDescription = null,
+                        modifier = Modifier.padding(10.dp),
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = "Chuỗi ngày học",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        text = "${uiState.currentStreak} ngày liên tiếp · Kỷ lục ${uiState.longestStreak} ngày",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            HorizontalDivider()
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        text = "Ôn tập SRS hôm nay",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+
+                when {
+                    uiState.dueSrsCount > 0 -> {
+                        Button(
+                            onClick = onOpenDueFlashcards,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(text = "  Ôn tập hôm nay (${uiState.dueSrsCount} từ đến hạn)")
+                        }
+                    }
+
+                    uiState.srsTrackedCount == 0 -> {
+                        Text(
+                            text = "Học Flashcard trong bài để bắt đầu lịch ôn SRS",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    else -> {
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = extendedColors.successContainer,
+                            contentColor = extendedColors.onSuccessContainer,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = "Hôm nay đã ôn xong",
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

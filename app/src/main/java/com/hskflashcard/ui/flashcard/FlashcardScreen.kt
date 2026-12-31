@@ -3,18 +3,20 @@ package com.hskflashcard.ui.flashcard
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
@@ -39,9 +41,13 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.hskflashcard.data.model.SrsRating
 import com.hskflashcard.ui.components.LoadingState
 import com.hskflashcard.ui.components.MessageState
 import com.hskflashcard.ui.components.TtsStatusBanner
@@ -55,8 +61,7 @@ fun FlashcardScreen(
     onBackClick: () -> Unit,
     onToggleFlip: () -> Unit,
     onToggleStar: () -> Unit,
-    onNotRemembered: () -> Unit,
-    onLearned: () -> Unit,
+    onRateCard: (SrsRating) -> Unit,
     onStartReviewAll: () -> Unit,
     onSpeakWordNormal: () -> Unit,
     onSpeakWordSlow: () -> Unit,
@@ -72,6 +77,7 @@ fun FlashcardScreen(
                 title = {
                     Text(
                         text = when {
+                            uiState.isDueDeck -> "Ôn tập SRS hôm nay"
                             uiState.isStarredDeck -> "Ôn tập từ khó"
                             uiState.lessonNumber > 0 -> "Từ vựng · Bài ${uiState.lessonNumber}"
                             else -> "Từ vựng"
@@ -114,6 +120,7 @@ fun FlashcardScreen(
                         }
 
                         if (!uiState.isStarredDeck &&
+                            !uiState.isDueDeck &&
                             uiState.studyMode == FlashcardStudyMode.UNLEARNED_ONLY &&
                             uiState.learnedCountInLesson > 0
                         ) {
@@ -139,45 +146,63 @@ fun FlashcardScreen(
                     tonalElevation = 3.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        OutlinedButton(
-                            onClick = onNotRemembered,
+                    if (!uiState.isFlipped) {
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(54.dp),
-                            shape = RoundedCornerShape(16.dp),
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(text = "  Chưa nhớ")
+                            Button(
+                                onClick = onToggleFlip,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp),
+                                shape = RoundedCornerShape(16.dp),
+                            ) {
+                                Text(text = "Lật thẻ xem đáp án")
+                            }
                         }
-
-                        Button(
-                            onClick = onLearned,
+                    } else {
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(54.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = extendedColors.success,
-                                contentColor = extendedColors.onSuccess,
-                            ),
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
+                            SrsRatingButton(
+                                title = "Quên",
+                                subtitle = uiState.previewLabelFor(SrsRating.AGAIN),
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                onClick = { onRateCard(SrsRating.AGAIN) },
+                                modifier = Modifier.weight(1f),
                             )
-                            Text(text = "  Đã thuộc")
+                            SrsRatingButton(
+                                title = "Khó",
+                                subtitle = uiState.previewLabelFor(SrsRating.HARD),
+                                containerColor = extendedColors.warningContainer,
+                                contentColor = extendedColors.onWarningContainer,
+                                onClick = { onRateCard(SrsRating.HARD) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            SrsRatingButton(
+                                title = "Nhớ",
+                                subtitle = uiState.previewLabelFor(SrsRating.GOOD),
+                                containerColor = extendedColors.successContainer,
+                                contentColor = extendedColors.onSuccessContainer,
+                                onClick = { onRateCard(SrsRating.GOOD) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            SrsRatingButton(
+                                title = "Dễ",
+                                subtitle = uiState.previewLabelFor(SrsRating.EASY),
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                onClick = { onRateCard(SrsRating.EASY) },
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }
@@ -210,10 +235,12 @@ fun FlashcardScreen(
 
             uiState.isSessionCompleted -> {
                 FlashcardCompletedContent(
+                    isDueDeck = uiState.isDueDeck,
                     isStarredDeck = uiState.isStarredDeck,
                     learnedCount = uiState.learnedCountInLesson,
                     totalCount = uiState.totalWordsInLesson,
                     starredCountInCourse = uiState.starredCountInCourse,
+                    dueCountInCourse = uiState.dueCountInCourse,
                     onReviewAll = onStartReviewAll,
                     onBackClick = onBackClick,
                     modifier = Modifier
@@ -249,6 +276,7 @@ fun FlashcardScreen(
                         ) {
                             Text(
                                 text = when {
+                                    uiState.isDueDeck -> "Đang ôn tập SRS đến hạn"
                                     uiState.isStarredDeck -> "Đang ôn từ đã gắn sao"
                                     uiState.studyMode == FlashcardStudyMode.UNLEARNED_ONLY ->
                                         "Đang học từ chưa thuộc"
@@ -258,7 +286,11 @@ fun FlashcardScreen(
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
-                                text = "Đã thuộc ${uiState.learnedCountInLesson}/${uiState.totalWordsInLesson} · Còn ${uiState.remainingCount}",
+                                text = if (uiState.isDueDeck) {
+                                    "Đã ôn ${uiState.sessionCompletedCount}/${uiState.sessionTotalCount} · Còn ${uiState.remainingCount}"
+                                } else {
+                                    "Đã thuộc ${uiState.learnedCountInLesson}/${uiState.totalWordsInLesson} · Còn ${uiState.remainingCount}"
+                                },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -296,28 +328,92 @@ fun FlashcardScreen(
 }
 
 @Composable
+private fun SrsRatingButton(
+    title: String,
+    subtitle: String,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 56.dp),
+        shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
 private fun FlashcardCompletedContent(
+    isDueDeck: Boolean,
     isStarredDeck: Boolean,
     learnedCount: Int,
     totalCount: Int,
     starredCountInCourse: Int,
+    dueCountInCourse: Int,
     onReviewAll: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val canReplay = if (isStarredDeck) starredCountInCourse > 0 else totalCount > 0
+    val canReplay = when {
+        isDueDeck -> dueCountInCourse > 0
+        isStarredDeck -> starredCountInCourse > 0
+        else -> totalCount > 0
+    }
     val title = when {
+        isDueDeck && dueCountInCourse == 0 -> "Hôm nay đã ôn xong!"
+        isDueDeck -> "Hoàn thành phiên ôn tập SRS!"
         isStarredDeck && totalCount == 0 -> "Chưa có từ khó nào"
         isStarredDeck -> "Hoàn thành ôn tập từ khó!"
         else -> "Hoàn thành phiên học từ vựng!"
     }
     val subtitle = when {
+        isDueDeck && dueCountInCourse == 0 ->
+            "Không còn từ nào đến hạn ôn tập hôm nay. Hãy quay lại vào ngày mai hoặc học thêm bài mới!"
+        isDueDeck ->
+            "Vẫn còn $dueCountInCourse từ cần lặp lại hôm nay để ghi nhớ chắc chắn hơn."
         isStarredDeck && totalCount == 0 ->
             "Hãy gắn sao các từ cần lưu ý trong Từ điển hoặc Flashcard để ôn lại tại đây."
         isStarredDeck ->
             "Bạn đã ôn xong nhóm từ khó ($learnedCount/$totalCount từ đã thuộc). Có thể ôn lại nếu vẫn còn từ gắn sao."
         else ->
             "Bạn đã thuộc $learnedCount/$totalCount từ trong bài này. Có thể ôn lại toàn bộ để ghi nhớ sâu hơn."
+    }
+    val replayLabel = when {
+        isDueDeck -> "  Ôn tập lại ($dueCountInCourse từ)"
+        isStarredDeck -> "  Ôn tập lại"
+        else -> "  Ôn tập tất cả"
+    }
+    val backLabel = when {
+        isDueDeck -> "Quay lại trang chủ"
+        isStarredDeck -> "Quay lại từ điển"
+        else -> "Quay lại bài học"
     }
 
     Column(
@@ -332,10 +428,10 @@ private fun FlashcardCompletedContent(
             modifier = Modifier.size(88.dp),
         ) {
             Icon(
-                imageVector = if (isStarredDeck && totalCount == 0) {
-                    Icons.Rounded.StarOutline
-                } else {
-                    Icons.Rounded.EmojiEvents
+                imageVector = when {
+                    isDueDeck && dueCountInCourse == 0 -> Icons.Rounded.CheckCircle
+                    isStarredDeck && totalCount == 0 -> Icons.Rounded.StarOutline
+                    else -> Icons.Rounded.EmojiEvents
                 },
                 contentDescription = null,
                 modifier = Modifier.padding(20.dp),
@@ -372,7 +468,7 @@ private fun FlashcardCompletedContent(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
-                Text(text = if (isStarredDeck) "  Ôn tập lại" else "  Ôn tập tất cả")
+                Text(text = replayLabel)
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
@@ -384,7 +480,7 @@ private fun FlashcardCompletedContent(
                 .height(52.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
-            Text(text = if (isStarredDeck) "Quay lại từ điển" else "Quay lại bài học")
+            Text(text = backLabel)
         }
     }
 }

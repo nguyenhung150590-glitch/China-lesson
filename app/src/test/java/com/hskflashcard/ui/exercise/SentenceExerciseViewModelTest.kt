@@ -155,6 +155,7 @@ class SentenceExerciseViewModelTest {
 
         assertEquals(ExerciseCheckState.CORRECT, viewModel.uiState.value.checkState)
         assertEquals(setOf("l3_s1"), repository.progress.first().completedExerciseIds)
+        assertEquals(1, repository.studyActivityCount)
         assertEquals(
             listOf(SpokenCall("我不是老师，我是学生。", TtsSpeaker.NORMAL_SPEECH_RATE)),
             tts.spokenCalls,
@@ -180,6 +181,7 @@ class SentenceExerciseViewModelTest {
 
         assertEquals(ExerciseCheckState.INCORRECT, viewModel.uiState.value.checkState)
         assertTrue(repository.progress.first().completedExerciseIds.isEmpty())
+        assertEquals(0, repository.studyActivityCount)
         assertTrue(tts.spokenCalls.isEmpty())
 
         viewModel.retryCurrentExercise()
@@ -197,6 +199,7 @@ class SentenceExerciseViewModelTest {
         assertEquals(listOf("我", "叫", "李文", "。"), revealed.selectedTokens.map { it.text })
         assertTrue(revealed.bankTokens.isEmpty())
         assertTrue(repository.progress.first().completedExerciseIds.isEmpty())
+        assertEquals(0, repository.studyActivityCount)
         assertEquals(
             listOf(SpokenCall("我叫李文。", TtsSpeaker.NORMAL_SPEECH_RATE)),
             tts.spokenCalls,

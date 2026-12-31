@@ -3,8 +3,11 @@ package com.hskflashcard.ui.flashcard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hskflashcard.audio.TtsSpeaker
+import com.hskflashcard.data.model.SrsCardState
+import com.hskflashcard.data.model.SrsRating
 import com.hskflashcard.data.model.VocabWord
 import com.hskflashcard.data.repository.CourseRepository
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,6 +20,7 @@ class FlashcardViewModel(
     private val deckSource: FlashcardDeckSource,
     private val courseRepository: CourseRepository,
     private val ttsSpeaker: TtsSpeaker,
+    private val todayEpochDayProvider: () -> Long = { LocalDate.now().toEpochDay() },
 ) : ViewModel() {
 
     constructor(
@@ -35,11 +39,13 @@ class FlashcardViewModel(
     private var activeDeckVocabIds: Set<String> = emptySet()
     private var latestLearnedIds: Set<String> = emptySet()
     private var latestStarredIds: Set<String> = emptySet()
+    private var latestSrsStates: Map<String, SrsCardState> = emptyMap()
+    private val againCountByVocabId = mutableMapOf<String, Int>()
 
     private val _uiState = MutableStateFlow(
         FlashcardUiState(
+            deckSource = deckSource,
             lessonId = (deckSource as? FlashcardDeckSource.Lesson)?.lessonId.orEmpty(),
-            isStarredDeck = deckSource is FlashcardDeckSource.Starred,
             ttsStatus = ttsSpeaker.status.value,
         ),
     )
@@ -64,6 +70,7 @@ class FlashcardViewModel(
                 when (deckSource) {
                     is FlashcardDeckSource.Lesson -> loadLessonDeck(deckSource.lessonId)
                     FlashcardDeckSource.Starred -> loadStarredDeck()
+                    FlashcardDeckSource.Due -> loadDueDeck()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -92,10 +99,12 @@ class FlashcardViewModel(
 
         allLessonWords = lesson.vocabularies
         activeDeckVocabIds = allLessonWords.map { it.id }.toSet()
+        againCountByVocabId.clear()
 
         val initialProgress = courseRepository.progress.first()
         latestLearnedIds = initialProgress.learnedVocabIds
         latestStarredIds = initialProgress.starredVocabIds
+        latestSrsStates = initialProgress.srsStates
         val learnedInLesson = activeDeckVocabIds.count { it in latestLearnedIds }
 
         val unlearned = allLessonWords.filter { it.id !in latestLearnedIds }
@@ -109,10 +118,10 @@ class FlashcardViewModel(
         _uiState.update {
             it.copy(
                 isLoading = false,
+                deckSource = deckSource,
                 lessonId = lesson.id,
                 lessonNumber = lesson.lessonNumber,
                 lessonTitleHanzi = lesson.titleHanzi,
-                isStarredDeck = false,
                 studyMode = initialMode,
                 queue = initialQueue,
                 isFlipped = false,
@@ -122,6 +131,7 @@ class FlashcardViewModel(
                 totalWordsInLesson = allLessonWords.size,
                 starredVocabIds = latestStarredIds,
                 starredCountInCourse = latestStarredIds.size,
+                srsStates = latestSrsStates,
                 isSessionCompleted = initialQueue.isEmpty(),
                 errorMessage = null,
             )
@@ -136,20 +146,23 @@ class FlashcardViewModel(
             .sortedBy { it.lessonNumber }
             .flatMap { it.vocabularies }
         allCourseVocabIds = allCourseWords.map { it.id }.toSet()
+        againCountByVocabId.clear()
 
         val initialProgress = courseRepository.progress.first()
         latestLearnedIds = initialProgress.learnedVocabIds
         latestStarredIds = initialProgress.starredVocabIds
+        latestSrsStates = initialProgress.srsStates
 
         val starredWords = allCourseWords.filter { it.id in latestStarredIds }
         activeDeckVocabIds = starredWords.map { it.id }.toSet()
         val learnedInDeck = activeDeckVocabIds.count { it in latestLearnedIds }
         val starredCount = allCourseVocabIds.count { it in latestStarredIds }
+        val dueCount = computeDueWords(todayEpochDayProvider()).size
 
         _uiState.update {
             it.copy(
                 isLoading = false,
-                isStarredDeck = true,
+                deckSource = deckSource,
                 studyMode = FlashcardStudyMode.REVIEW_ALL,
                 queue = starredWords,
                 isFlipped = false,
@@ -159,6 +172,8 @@ class FlashcardViewModel(
                 totalWordsInLesson = starredWords.size,
                 starredVocabIds = latestStarredIds,
                 starredCountInCourse = starredCount,
+                srsStates = latestSrsStates,
+                dueCountInCourse = dueCount,
                 isSessionCompleted = starredWords.isEmpty(),
                 errorMessage = null,
             )
@@ -167,22 +182,88 @@ class FlashcardViewModel(
         observeProgressUpdates()
     }
 
-    // Keep mastery and bookmark state fresh without disrupting the active card queue mid-session.
+    private suspend fun loadDueDeck() {
+        val course = courseRepository.getCourseData()
+        allCourseWords = course.lessons
+            .sortedBy { it.lessonNumber }
+            .flatMap { it.vocabularies }
+        allCourseVocabIds = allCourseWords.map { it.id }.toSet()
+        againCountByVocabId.clear()
+
+        val initialProgress = courseRepository.progress.first()
+        latestLearnedIds = initialProgress.learnedVocabIds
+        latestStarredIds = initialProgress.starredVocabIds
+        latestSrsStates = initialProgress.srsStates
+
+        val dueWords = computeDueWords(todayEpochDayProvider())
+        activeDeckVocabIds = dueWords.map { it.id }.toSet()
+        val learnedInDeck = activeDeckVocabIds.count { it in latestLearnedIds }
+        val starredCount = allCourseVocabIds.count { it in latestStarredIds }
+
+        _uiState.update {
+            it.copy(
+                isLoading = false,
+                deckSource = deckSource,
+                studyMode = FlashcardStudyMode.REVIEW_ALL,
+                queue = dueWords,
+                isFlipped = false,
+                sessionCompletedCount = 0,
+                sessionTotalCount = dueWords.size,
+                learnedCountInLesson = learnedInDeck,
+                totalWordsInLesson = dueWords.size,
+                starredVocabIds = latestStarredIds,
+                starredCountInCourse = starredCount,
+                srsStates = latestSrsStates,
+                dueCountInCourse = dueWords.size,
+                isSessionCompleted = dueWords.isEmpty(),
+                errorMessage = null,
+            )
+        }
+
+        observeProgressUpdates()
+    }
+
+    private fun computeDueWords(todayEpochDay: Long): List<VocabWord> =
+        allCourseWords
+            .mapNotNull { word ->
+                val srs = latestSrsStates[word.id]
+                if (srs != null && srs.nextReviewEpochDay <= todayEpochDay) {
+                    word to srs.nextReviewEpochDay
+                } else {
+                    null
+                }
+            }
+            .sortedBy { it.second }
+            .map { it.first }
+
+    // Keep mastery, bookmark, and SRS metadata fresh without disrupting the active card queue mid-session.
     private suspend fun observeProgressUpdates() {
         courseRepository.progress.collect { progress ->
             latestLearnedIds = progress.learnedVocabIds
             latestStarredIds = progress.starredVocabIds
+            latestSrsStates = progress.srsStates
             val updatedLearnedCount = activeDeckVocabIds.count { it in latestLearnedIds }
-            val updatedStarredCount = if (deckSource is FlashcardDeckSource.Starred) {
+            val updatedStarredCount = if (allCourseVocabIds.isNotEmpty()) {
                 allCourseVocabIds.count { it in latestStarredIds }
             } else {
                 latestStarredIds.size
+            }
+            val updatedDueCount = if (allCourseVocabIds.isNotEmpty()) {
+                val today = todayEpochDayProvider()
+                allCourseVocabIds.count { vocabId ->
+                    val srs = latestSrsStates[vocabId]
+                    srs != null && srs.nextReviewEpochDay <= today
+                }
+            } else {
+                0
             }
             _uiState.update { state ->
                 state.copy(
                     learnedCountInLesson = updatedLearnedCount,
                     starredVocabIds = latestStarredIds,
                     starredCountInCourse = updatedStarredCount,
+                    srsStates = latestSrsStates,
+                    dueCountInCourse = updatedDueCount,
                 )
             }
         }
@@ -201,78 +282,110 @@ class FlashcardViewModel(
         }
     }
 
-    fun onNotRemembered() {
+    fun onRateCard(rating: SrsRating) {
         val currentQueue = _uiState.value.queue
-        if (currentQueue.isEmpty()) return
+        val currentCard = currentQueue.firstOrNull() ?: return
 
         ttsSpeaker.stop()
-        val reordered = if (currentQueue.size == 1) {
-            currentQueue
+        val remaining = currentQueue.drop(1)
+
+        if (rating == SrsRating.AGAIN) {
+            val priorAgainCount = againCountByVocabId[currentCard.id] ?: 0
+            if (priorAgainCount < MAX_AGAIN_REQUEUES_PER_CARD) {
+                againCountByVocabId[currentCard.id] = priorAgainCount + 1
+                val insertIndex = minOf(AGAIN_REINSERT_OFFSET, remaining.size)
+                val updatedQueue = remaining.toMutableList().apply {
+                    add(insertIndex, currentCard)
+                }
+                _uiState.update { state ->
+                    state.copy(
+                        queue = updatedQueue,
+                        isFlipped = false,
+                    )
+                }
+            } else {
+                _uiState.update { state ->
+                    state.copy(
+                        queue = remaining,
+                        isFlipped = false,
+                        sessionCompletedCount = state.sessionCompletedCount + 1,
+                        isSessionCompleted = remaining.isEmpty(),
+                    )
+                }
+            }
         } else {
-            currentQueue.drop(1) + currentQueue.first()
-        }
-
-        _uiState.update { state ->
-            state.copy(
-                queue = reordered,
-                isFlipped = false,
-            )
-        }
-    }
-
-    fun onLearned() {
-        val currentCard = _uiState.value.currentCard ?: return
-
-        ttsSpeaker.stop()
-        _uiState.update { state ->
-            val remaining = state.queue.drop(1)
-            state.copy(
-                queue = remaining,
-                isFlipped = false,
-                sessionCompletedCount = state.sessionCompletedCount + 1,
-                isSessionCompleted = remaining.isEmpty(),
-            )
+            _uiState.update { state ->
+                state.copy(
+                    queue = remaining,
+                    isFlipped = false,
+                    sessionCompletedCount = state.sessionCompletedCount + 1,
+                    isSessionCompleted = remaining.isEmpty(),
+                )
+            }
         }
 
         viewModelScope.launch {
-            courseRepository.markVocabLearned(currentCard.id)
+            courseRepository.recordSrsReview(currentCard.id, rating)
         }
     }
 
     fun startReviewAll() {
         ttsSpeaker.stop()
-        if (deckSource is FlashcardDeckSource.Starred) {
-            val refreshed = allCourseWords.filter { it.id in latestStarredIds }
-            activeDeckVocabIds = refreshed.map { it.id }.toSet()
-            _uiState.update { state ->
-                state.copy(
-                    studyMode = FlashcardStudyMode.REVIEW_ALL,
-                    queue = refreshed,
-                    isFlipped = false,
-                    sessionCompletedCount = 0,
-                    sessionTotalCount = refreshed.size,
-                    learnedCountInLesson = activeDeckVocabIds.count { it in latestLearnedIds },
-                    totalWordsInLesson = refreshed.size,
-                    isSessionCompleted = refreshed.isEmpty(),
-                )
-            }
-            return
-        }
+        againCountByVocabId.clear()
 
-        _uiState.update { state ->
-            state.copy(
-                studyMode = FlashcardStudyMode.REVIEW_ALL,
-                queue = allLessonWords,
-                isFlipped = false,
-                sessionCompletedCount = 0,
-                sessionTotalCount = allLessonWords.size,
-                isSessionCompleted = allLessonWords.isEmpty(),
-            )
+        when (deckSource) {
+            FlashcardDeckSource.Due -> {
+                val refreshed = computeDueWords(todayEpochDayProvider())
+                activeDeckVocabIds = refreshed.map { it.id }.toSet()
+                _uiState.update { state ->
+                    state.copy(
+                        studyMode = FlashcardStudyMode.REVIEW_ALL,
+                        queue = refreshed,
+                        isFlipped = false,
+                        sessionCompletedCount = 0,
+                        sessionTotalCount = refreshed.size,
+                        learnedCountInLesson = activeDeckVocabIds.count { it in latestLearnedIds },
+                        totalWordsInLesson = refreshed.size,
+                        dueCountInCourse = refreshed.size,
+                        isSessionCompleted = refreshed.isEmpty(),
+                    )
+                }
+            }
+
+            FlashcardDeckSource.Starred -> {
+                val refreshed = allCourseWords.filter { it.id in latestStarredIds }
+                activeDeckVocabIds = refreshed.map { it.id }.toSet()
+                _uiState.update { state ->
+                    state.copy(
+                        studyMode = FlashcardStudyMode.REVIEW_ALL,
+                        queue = refreshed,
+                        isFlipped = false,
+                        sessionCompletedCount = 0,
+                        sessionTotalCount = refreshed.size,
+                        learnedCountInLesson = activeDeckVocabIds.count { it in latestLearnedIds },
+                        totalWordsInLesson = refreshed.size,
+                        isSessionCompleted = refreshed.isEmpty(),
+                    )
+                }
+            }
+
+            is FlashcardDeckSource.Lesson -> {
+                _uiState.update { state ->
+                    state.copy(
+                        studyMode = FlashcardStudyMode.REVIEW_ALL,
+                        queue = allLessonWords,
+                        isFlipped = false,
+                        sessionCompletedCount = 0,
+                        sessionTotalCount = allLessonWords.size,
+                        isSessionCompleted = allLessonWords.isEmpty(),
+                    )
+                }
+            }
         }
     }
 
     fun startUnlearnedSession() {
-        if (deckSource is FlashcardDeckSource.Starred) {
+        if (deckSource is FlashcardDeckSource.Starred || deckSource is FlashcardDeckSource.Due) {
             startReviewAll()
             return
         }
@@ -284,6 +397,7 @@ class FlashcardViewModel(
         }
 
         ttsSpeaker.stop()
+        againCountByVocabId.clear()
         _uiState.update { state ->
             state.copy(
                 studyMode = FlashcardStudyMode.UNLEARNED_ONLY,
@@ -315,5 +429,10 @@ class FlashcardViewModel(
     override fun onCleared() {
         ttsSpeaker.stop()
         super.onCleared()
+    }
+
+    companion object {
+        const val MAX_AGAIN_REQUEUES_PER_CARD = 3
+        const val AGAIN_REINSERT_OFFSET = 3
     }
 }

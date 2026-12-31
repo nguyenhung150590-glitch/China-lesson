@@ -5,7 +5,11 @@ import com.hskflashcard.data.local.ProgressStorage
 import com.hskflashcard.data.model.CourseData
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.Lesson
+import com.hskflashcard.data.model.SrsRating
+import com.hskflashcard.data.model.StudyStreakState
 import com.hskflashcard.data.repository.DefaultCourseRepository
+import com.hskflashcard.domain.srs.SrsScheduler
+import com.hskflashcard.domain.srs.StreakCalculator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -31,6 +35,10 @@ class DefaultCourseRepositoryTest {
 
     private class FakeProgressStorage : ProgressStorage {
         private val state = MutableStateFlow(CourseProgress())
+        var srsReviewCount: Int = 0
+            private set
+        var studyActivityCount: Int = 0
+            private set
 
         override val progress: Flow<CourseProgress> = state
 
@@ -72,6 +80,29 @@ class DefaultCourseRepositoryTest {
                 } else {
                     current
                 }
+            }
+        }
+
+        override suspend fun recordSrsReview(vocabId: String, rating: SrsRating) {
+            srsReviewCount += 1
+            state.update { current ->
+                val next = SrsScheduler.schedule(current.srsStates[vocabId], vocabId, rating, 20_000L)
+                current.copy(
+                    learnedVocabIds = if (rating == SrsRating.GOOD || rating == SrsRating.EASY) {
+                        current.learnedVocabIds + vocabId
+                    } else {
+                        current.learnedVocabIds
+                    },
+                    srsStates = current.srsStates + (vocabId to next),
+                    studyStreak = StreakCalculator.recordActivity(current.studyStreak, 20_000L),
+                )
+            }
+        }
+
+        override suspend fun recordStudyActivity() {
+            studyActivityCount += 1
+            state.update { current ->
+                current.copy(studyStreak = StreakCalculator.recordActivity(current.studyStreak, 20_000L))
             }
         }
 
@@ -120,9 +151,10 @@ class DefaultCourseRepositoryTest {
 
     @Test
     fun progressMutationsDelegateAndResetCleanly() = runTest {
+        val storage = FakeProgressStorage()
         val repository = DefaultCourseRepository(
             FakeCourseDataSource(sampleCourse),
-            FakeProgressStorage(),
+            storage,
         )
 
         assertEquals(CourseProgress(), repository.progress.first())
@@ -133,14 +165,22 @@ class DefaultCourseRepositoryTest {
         repository.toggleStarredVocab("l2_v1")
         repository.recordQuizScore("lesson_2:LISTEN_TO_VI", 7)
         repository.recordQuizScore("lesson_2:LISTEN_TO_VI", 5)
+        repository.recordSrsReview("l2_v2", SrsRating.GOOD)
+        repository.recordStudyActivity()
 
+        assertEquals(1, storage.srsReviewCount)
+        assertEquals(1, storage.studyActivityCount)
         assertEquals(
             CourseProgress(
-                learnedVocabIds = setOf("l2_v1"),
+                learnedVocabIds = setOf("l2_v1", "l2_v2"),
                 understoodGrammarIds = setOf("l2_g1"),
                 completedExerciseIds = setOf("l2_s1"),
                 starredVocabIds = setOf("l2_v1"),
                 quizBestScores = mapOf("lesson_2:LISTEN_TO_VI" to 7),
+                srsStates = mapOf(
+                    "l2_v2" to SrsScheduler.schedule(null, "l2_v2", SrsRating.GOOD, 20_000L),
+                ),
+                studyStreak = StudyStreakState(currentStreak = 1, longestStreak = 1, lastStudyEpochDay = 20_000L),
             ),
             repository.progress.first(),
         )

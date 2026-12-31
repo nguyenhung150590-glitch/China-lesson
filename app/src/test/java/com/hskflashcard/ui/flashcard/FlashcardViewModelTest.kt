@@ -3,6 +3,8 @@ package com.hskflashcard.ui.flashcard
 import com.hskflashcard.audio.TtsSpeaker
 import com.hskflashcard.audio.TtsStatus
 import com.hskflashcard.data.model.CourseProgress
+import com.hskflashcard.data.model.SrsCardState
+import com.hskflashcard.data.model.SrsRating
 import com.hskflashcard.testutil.FakeCourseRepository
 import com.hskflashcard.testutil.FakeTtsSpeaker
 import com.hskflashcard.testutil.MainDispatcherRule
@@ -65,26 +67,110 @@ class FlashcardViewModelTest {
     }
 
     @Test
-    fun notRememberedMovesCardToTailResetsFlipAndStopsTts() = runTest {
-        val repository = FakeCourseRepository(TestCourseFixtures.sampleCourse)
+    fun againReinsertsCardKeepsDueTodayRecordsStreakAndDoesNotMarkLearned() = runTest {
+        val today = 20_000L
+        val repository = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            todayEpochDayProvider = { today },
+        )
         val tts = FakeTtsSpeaker()
-        val viewModel = FlashcardViewModel("lesson_2", repository, tts)
+        val viewModel = FlashcardViewModel(
+            deckSource = FlashcardDeckSource.Lesson("lesson_2"),
+            courseRepository = repository,
+            ttsSpeaker = tts,
+            todayEpochDayProvider = { today },
+        )
         advanceUntilIdle()
 
         viewModel.toggleFlip()
         assertTrue(viewModel.uiState.value.isFlipped)
 
-        viewModel.onNotRemembered()
+        viewModel.onRateCard(SrsRating.AGAIN)
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
+        // Lesson 2 has 3 cards, so remaining has 2 cards and offset 3 clamps to index 2 (tail).
         assertEquals(listOf("l2_v2", "l2_v3", "l2_v1"), state.queue.map { it.id })
         assertFalse(state.isFlipped)
+        assertEquals(0, state.sessionCompletedCount)
         assertEquals(1, tts.stopCount)
+
+        val progress = repository.progress.first()
+        assertTrue(progress.learnedVocabIds.isEmpty())
+        assertEquals(today, progress.srsStates["l2_v1"]?.nextReviewEpochDay)
+        assertEquals(1, progress.studyStreak.currentStreak)
     }
 
     @Test
-    fun learnedPersistsIdResetsFlipCompletesSessionAndAllowsReviewAll() = runTest {
+    fun againRequeueIsCappedToPreventInfiniteLoopOnSingleCard() = runTest {
+        val repository = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            initialProgress = CourseProgress(learnedVocabIds = setOf("l2_v1", "l2_v2")),
+            todayEpochDayProvider = { 20_000L },
+        )
+        val viewModel = FlashcardViewModel(
+            deckSource = FlashcardDeckSource.Lesson("lesson_2"),
+            courseRepository = repository,
+            ttsSpeaker = FakeTtsSpeaker(),
+            todayEpochDayProvider = { 20_000L },
+        )
+        advanceUntilIdle()
+
+        repeat(FlashcardViewModel.MAX_AGAIN_REQUEUES_PER_CARD) {
+            viewModel.onRateCard(SrsRating.AGAIN)
+            advanceUntilIdle()
+            assertFalse(viewModel.uiState.value.isSessionCompleted)
+            assertEquals(listOf("l2_v3"), viewModel.uiState.value.queue.map { it.id })
+        }
+
+        // One more AGAIN after reaching cap advances and finishes the session cleanly.
+        viewModel.onRateCard(SrsRating.AGAIN)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isSessionCompleted)
+        assertEquals(1, viewModel.uiState.value.sessionCompletedCount)
+        assertTrue("l2_v3" !in repository.progress.first().learnedVocabIds)
+    }
+
+    @Test
+    fun hardSchedulesFutureWithoutMarkingLearnedWhileGoodAndEasyMarkLearned() = runTest {
+        val today = 20_000L
+        val repository = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            todayEpochDayProvider = { today },
+        )
+        val viewModel = FlashcardViewModel(
+            deckSource = FlashcardDeckSource.Lesson("lesson_2"),
+            courseRepository = repository,
+            ttsSpeaker = FakeTtsSpeaker(),
+            todayEpochDayProvider = { today },
+        )
+        advanceUntilIdle()
+
+        // Card 1: HARD -> removed from session, scheduled tomorrow, NOT learned.
+        viewModel.onRateCard(SrsRating.HARD)
+        advanceUntilIdle()
+        assertEquals(listOf("l2_v2", "l2_v3"), viewModel.uiState.value.queue.map { it.id })
+        assertFalse("l2_v1" in repository.progress.first().learnedVocabIds)
+        assertEquals(today + 1, repository.progress.first().srsStates["l2_v1"]?.nextReviewEpochDay)
+
+        // Card 2: GOOD -> learned, scheduled +1 day.
+        viewModel.onRateCard(SrsRating.GOOD)
+        advanceUntilIdle()
+        assertTrue("l2_v2" in repository.progress.first().learnedVocabIds)
+        assertEquals(today + 1, repository.progress.first().srsStates["l2_v2"]?.nextReviewEpochDay)
+
+        // Card 3: EASY -> learned, scheduled +4 days, session complete.
+        viewModel.onRateCard(SrsRating.EASY)
+        advanceUntilIdle()
+        val progress = repository.progress.first()
+        assertEquals(setOf("l2_v2", "l2_v3"), progress.learnedVocabIds)
+        assertEquals(today + 4, progress.srsStates["l2_v3"]?.nextReviewEpochDay)
+        assertEquals(1, progress.studyStreak.currentStreak)
+        assertTrue(viewModel.uiState.value.isSessionCompleted)
+    }
+
+    @Test
+    fun goodPersistsIdResetsFlipCompletesSessionAndAllowsReviewAll() = runTest {
         val repository = FakeCourseRepository(
             courseData = TestCourseFixtures.sampleCourse,
             initialProgress = CourseProgress(learnedVocabIds = setOf("l2_v1")),
@@ -96,7 +182,7 @@ class FlashcardViewModelTest {
         viewModel.toggleFlip()
         assertTrue(viewModel.uiState.value.isFlipped)
 
-        viewModel.onLearned()
+        viewModel.onRateCard(SrsRating.GOOD)
         advanceUntilIdle()
 
         assertEquals(setOf("l2_v1", "l2_v2"), repository.progress.first().learnedVocabIds)
@@ -104,7 +190,7 @@ class FlashcardViewModelTest {
         assertEquals(1, viewModel.uiState.value.sessionCompletedCount)
         assertEquals(listOf("l2_v3"), viewModel.uiState.value.queue.map { it.id })
 
-        viewModel.onLearned()
+        viewModel.onRateCard(SrsRating.GOOD)
         advanceUntilIdle()
 
         val completed = viewModel.uiState.value
@@ -123,6 +209,48 @@ class FlashcardViewModelTest {
         assertFalse(review.isFlipped)
         assertEquals(0, review.sessionCompletedCount)
         assertEquals(listOf("l2_v1", "l2_v2", "l2_v3"), review.queue.map { it.id })
+    }
+
+    @Test
+    fun dueDeckLoadsSortedCourseWordsPreservesOpenCardAndRefreshesOnReplay() = runTest {
+        val today = 20_005L
+        val repository = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            initialProgress = CourseProgress(
+                srsStates = mapOf(
+                    "l2_v1" to SrsCardState("l2_v1", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 20_005L),
+                    "l3_v1" to SrsCardState("l3_v1", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 20_003L),
+                    "l2_v2" to SrsCardState("l2_v2", intervalDays = 2, repetitions = 1, nextReviewEpochDay = 20_007L),
+                    "missing_v" to SrsCardState("missing_v", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 20_001L),
+                ),
+            ),
+            todayEpochDayProvider = { today },
+        )
+        val viewModel = FlashcardViewModel(
+            deckSource = FlashcardDeckSource.Due,
+            courseRepository = repository,
+            ttsSpeaker = FakeTtsSpeaker(),
+            todayEpochDayProvider = { today },
+        )
+        advanceUntilIdle()
+
+        val initial = viewModel.uiState.value
+        assertTrue(initial.isDueDeck)
+        // Sorted ascending by nextReviewEpochDay; missing_v and future l2_v2 excluded.
+        assertEquals(listOf("l3_v1", "l2_v1"), initial.queue.map { it.id })
+        assertEquals(2, initial.dueCountInCourse)
+
+        // Updating DataStore for the open card externally must NOT drop it mid-session.
+        repository.recordSrsReview("l3_v1", SrsRating.GOOD)
+        advanceUntilIdle()
+        assertEquals(listOf("l3_v1", "l2_v1"), viewModel.uiState.value.queue.map { it.id })
+        assertEquals(1, viewModel.uiState.value.dueCountInCourse)
+
+        // Replaying refreshes from latest due cards only.
+        viewModel.startReviewAll()
+        advanceUntilIdle()
+        assertEquals(listOf("l2_v1"), viewModel.uiState.value.queue.map { it.id })
+        assertEquals(1, viewModel.uiState.value.dueCountInCourse)
     }
 
     @Test

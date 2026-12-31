@@ -108,8 +108,14 @@ class GrammarViewModel(
     }
 
     fun setGrammarUnderstood(grammarId: String, understood: Boolean) {
+        val wasUnderstood = _uiState.value.items
+            .firstOrNull { it.grammar.id == grammarId }
+            ?.isUnderstood == true
         viewModelScope.launch {
             courseRepository.setGrammarUnderstood(grammarId, understood)
+            if (understood && !wasUnderstood) {
+                courseRepository.recordStudyActivity()
+            }
         }
     }
 

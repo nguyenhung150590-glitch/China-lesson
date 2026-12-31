@@ -9,6 +9,8 @@ sealed class Screen(val route: String) {
 
     data object StarredFlashcard : Screen("flashcard/starred")
 
+    data object DueFlashcard : Screen("flashcard/due")
+
     data object StarredQuiz : Screen("quiz/starred")
 
     data object LessonDetail : Screen("lesson/{$ARG_LESSON_ID}") {

@@ -234,6 +234,10 @@ class QuizViewModel(
                 },
             )
         }
+
+        viewModelScope.launch {
+            courseRepository.recordStudyActivity()
+        }
     }
 
     fun nextQuestion() {
