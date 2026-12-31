@@ -4,6 +4,7 @@ import com.hskflashcard.audio.TtsStatus
 import com.hskflashcard.data.model.SrsCardState
 import com.hskflashcard.data.model.SrsRating
 import com.hskflashcard.data.model.VocabWord
+import com.hskflashcard.data.model.WritingBrushMode
 import com.hskflashcard.domain.srs.SrsScheduler
 
 sealed interface FlashcardDeckSource {
@@ -38,6 +39,9 @@ data class FlashcardUiState(
     val dueCountInCourse: Int = 0,
     val isSessionCompleted: Boolean = false,
     val ttsStatus: TtsStatus = TtsStatus.INITIALIZING,
+    val writingStylusOnly: Boolean = false,
+    val writingBrushMode: WritingBrushMode = WritingBrushMode.CALLIGRAPHY,
+    val cardPresentationToken: Int = 0,
     val isNotFound: Boolean = false,
     val errorMessage: String? = null,
 ) {

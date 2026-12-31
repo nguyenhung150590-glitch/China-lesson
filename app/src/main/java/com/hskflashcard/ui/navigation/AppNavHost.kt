@@ -66,6 +66,9 @@ fun AppNavHost(
                 onOpenDueFlashcards = {
                     navController.navigate(Screen.DueFlashcard.route)
                 },
+                onOpenStarredFlashcards = {
+                    navController.navigate(Screen.StarredFlashcard.route)
+                },
                 onOpenRadicals = {
                     navController.navigate(Screen.Radicals.route)
                 },
@@ -256,6 +259,8 @@ fun AppNavHost(
                         ),
                     )
                 },
+                onSetWritingStylusOnly = viewModel::setWritingStylusOnly,
+                onToggleWritingBrushMode = viewModel::toggleWritingBrushMode,
             )
         }
 
@@ -290,6 +295,8 @@ fun AppNavHost(
                         ),
                     )
                 },
+                onSetWritingStylusOnly = viewModel::setWritingStylusOnly,
+                onToggleWritingBrushMode = viewModel::toggleWritingBrushMode,
             )
         }
 
@@ -378,6 +385,8 @@ fun AppNavHost(
                         ),
                     )
                 },
+                onSetWritingStylusOnly = viewModel::setWritingStylusOnly,
+                onToggleWritingBrushMode = viewModel::toggleWritingBrushMode,
             )
         }
 

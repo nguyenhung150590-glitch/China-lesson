@@ -6,6 +6,7 @@ import com.hskflashcard.audio.TtsSpeaker
 import com.hskflashcard.data.model.SrsCardState
 import com.hskflashcard.data.model.SrsRating
 import com.hskflashcard.data.model.VocabWord
+import com.hskflashcard.data.model.WritingBrushMode
 import com.hskflashcard.data.repository.CourseRepository
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -53,6 +54,7 @@ class FlashcardViewModel(
 
     init {
         observeTtsStatus()
+        observeWritingPreferences()
         loadDeck()
     }
 
@@ -60,6 +62,19 @@ class FlashcardViewModel(
         viewModelScope.launch {
             ttsSpeaker.status.collect { status ->
                 _uiState.update { it.copy(ttsStatus = status) }
+            }
+        }
+    }
+
+    private fun observeWritingPreferences() {
+        viewModelScope.launch {
+            courseRepository.writingStylusOnly.collect { stylusOnly ->
+                _uiState.update { it.copy(writingStylusOnly = stylusOnly) }
+            }
+        }
+        viewModelScope.launch {
+            courseRepository.writingBrushMode.collect { brushMode ->
+                _uiState.update { it.copy(writingBrushMode = brushMode) }
             }
         }
     }
@@ -305,6 +320,7 @@ class FlashcardViewModel(
                     state.copy(
                         queue = updatedQueue,
                         isFlipped = false,
+                        cardPresentationToken = state.cardPresentationToken + 1,
                     )
                 }
             } else {
@@ -313,6 +329,7 @@ class FlashcardViewModel(
                         queue = remaining,
                         isFlipped = false,
                         sessionCompletedCount = state.sessionCompletedCount + 1,
+                        cardPresentationToken = state.cardPresentationToken + 1,
                         isSessionCompleted = remaining.isEmpty(),
                     )
                 }
@@ -323,6 +340,7 @@ class FlashcardViewModel(
                     queue = remaining,
                     isFlipped = false,
                     sessionCompletedCount = state.sessionCompletedCount + 1,
+                    cardPresentationToken = state.cardPresentationToken + 1,
                     isSessionCompleted = remaining.isEmpty(),
                 )
             }
@@ -330,6 +348,24 @@ class FlashcardViewModel(
 
         viewModelScope.launch {
             courseRepository.recordSrsReview(currentCard.id, rating)
+        }
+    }
+
+    fun setWritingStylusOnly(enabled: Boolean) {
+        _uiState.update { it.copy(writingStylusOnly = enabled) }
+        viewModelScope.launch {
+            courseRepository.setWritingStylusOnly(enabled)
+        }
+    }
+
+    fun toggleWritingBrushMode() {
+        val nextMode = when (_uiState.value.writingBrushMode) {
+            WritingBrushMode.CALLIGRAPHY -> WritingBrushMode.PEN
+            WritingBrushMode.PEN -> WritingBrushMode.CALLIGRAPHY
+        }
+        _uiState.update { it.copy(writingBrushMode = nextMode) }
+        viewModelScope.launch {
+            courseRepository.setWritingBrushMode(nextMode)
         }
     }
 
@@ -351,6 +387,7 @@ class FlashcardViewModel(
                         learnedCountInLesson = activeDeckVocabIds.count { it in latestLearnedIds },
                         totalWordsInLesson = refreshed.size,
                         dueCountInCourse = refreshed.size,
+                        cardPresentationToken = state.cardPresentationToken + 1,
                         isSessionCompleted = refreshed.isEmpty(),
                     )
                 }
@@ -368,6 +405,7 @@ class FlashcardViewModel(
                         sessionTotalCount = refreshed.size,
                         learnedCountInLesson = activeDeckVocabIds.count { it in latestLearnedIds },
                         totalWordsInLesson = refreshed.size,
+                        cardPresentationToken = state.cardPresentationToken + 1,
                         isSessionCompleted = refreshed.isEmpty(),
                     )
                 }
@@ -381,6 +419,7 @@ class FlashcardViewModel(
                         isFlipped = false,
                         sessionCompletedCount = 0,
                         sessionTotalCount = allLessonWords.size,
+                        cardPresentationToken = state.cardPresentationToken + 1,
                         isSessionCompleted = allLessonWords.isEmpty(),
                     )
                 }
@@ -409,6 +448,7 @@ class FlashcardViewModel(
                 isFlipped = false,
                 sessionCompletedCount = 0,
                 sessionTotalCount = unlearned.size,
+                cardPresentationToken = state.cardPresentationToken + 1,
                 isSessionCompleted = false,
             )
         }

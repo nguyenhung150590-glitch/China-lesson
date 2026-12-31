@@ -405,4 +405,55 @@ class FlashcardViewModelTest {
         assertEquals(listOf("hsk2_l1_v2", "l2_v2"), dueVm.uiState.value.queue.map { it.id })
         assertEquals(2, dueVm.uiState.value.dueCountInCourse)
     }
+
+    @Test
+    fun writingPreferencesSyncAndPresentationTokenChangesOnlyOnCardTransitions() = runTest {
+        val repository = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            initialWritingStylusOnly = false,
+            initialWritingBrushMode = com.hskflashcard.data.model.WritingBrushMode.CALLIGRAPHY,
+        )
+        val viewModel = FlashcardViewModel(
+            deckSource = FlashcardDeckSource.Lesson("lesson_2"),
+            courseRepository = repository,
+            ttsSpeaker = FakeTtsSpeaker(),
+        )
+        advanceUntilIdle()
+
+        val initialToken = viewModel.uiState.value.cardPresentationToken
+        assertFalse(viewModel.uiState.value.writingStylusOnly)
+        assertEquals(
+            com.hskflashcard.data.model.WritingBrushMode.CALLIGRAPHY,
+            viewModel.uiState.value.writingBrushMode,
+        )
+
+        // Flipping or starring keeps the inline scratchpad intact.
+        viewModel.toggleFlip()
+        viewModel.toggleCurrentCardStar()
+        advanceUntilIdle()
+        assertEquals(initialToken, viewModel.uiState.value.cardPresentationToken)
+
+        // Advancing or replaying increments the presentation token to reset the scratchpad.
+        viewModel.onRateCard(SrsRating.GOOD)
+        advanceUntilIdle()
+        assertEquals(initialToken + 1, viewModel.uiState.value.cardPresentationToken)
+
+        viewModel.startReviewAll()
+        advanceUntilIdle()
+        assertEquals(initialToken + 2, viewModel.uiState.value.cardPresentationToken)
+
+        viewModel.setWritingStylusOnly(true)
+        viewModel.toggleWritingBrushMode()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.writingStylusOnly)
+        assertTrue(repository.writingStylusOnly.first())
+        assertEquals(
+            com.hskflashcard.data.model.WritingBrushMode.PEN,
+            viewModel.uiState.value.writingBrushMode,
+        )
+        assertEquals(
+            com.hskflashcard.data.model.WritingBrushMode.PEN,
+            repository.writingBrushMode.first(),
+        )
+    }
 }

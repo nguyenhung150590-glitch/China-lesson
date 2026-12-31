@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.hskflashcard.ui.components.LoadingState
 import com.hskflashcard.ui.components.MessageState
+import com.hskflashcard.ui.layout.AdaptiveContentContainer
 import com.hskflashcard.ui.quiz.QuizGenerator
 import com.hskflashcard.ui.theme.extendedColors
 import kotlin.math.roundToInt
@@ -58,7 +60,9 @@ fun LessonDetailScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .displayCutoutPadding(),
         topBar = {
             TopAppBar(
                 title = {
@@ -86,38 +90,43 @@ fun LessonDetailScreen(
             }
 
             uiState.isNotFound -> {
-                MessageState(
-                    title = "Không tìm thấy bài học",
-                    subtitle = "Bài học bạn chọn không tồn tại trong dữ liệu khóa học.",
-                    actionLabel = "Quay lại trang chủ",
-                    onAction = onBackClick,
-                    modifier = Modifier.padding(innerPadding),
-                )
+                AdaptiveContentContainer(modifier = Modifier.fillMaxSize()) {
+                    MessageState(
+                        title = "Không tìm thấy bài học",
+                        subtitle = "Bài học bạn chọn không tồn tại trong dữ liệu khóa học.",
+                        actionLabel = "Quay lại trang chủ",
+                        onAction = onBackClick,
+                        modifier = Modifier.padding(innerPadding),
+                    )
+                }
             }
 
             uiState.errorMessage != null -> {
-                MessageState(
-                    title = "Không thể tải bài học",
-                    subtitle = uiState.errorMessage,
-                    actionLabel = "Quay lại",
-                    onAction = onBackClick,
-                    modifier = Modifier.padding(innerPadding),
-                )
+                AdaptiveContentContainer(modifier = Modifier.fillMaxSize()) {
+                    MessageState(
+                        title = "Không thể tải bài học",
+                        subtitle = uiState.errorMessage,
+                        actionLabel = "Quay lại",
+                        onAction = onBackClick,
+                        modifier = Modifier.padding(innerPadding),
+                    )
+                }
             }
 
             else -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = innerPadding.calculateTopPadding() + 12.dp,
-                            bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
+                AdaptiveContentContainer(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = innerPadding.calculateTopPadding() + 12.dp,
+                                bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
                     LessonHeroCard(uiState = uiState)
 
                     Text(
@@ -179,6 +188,7 @@ fun LessonDetailScreen(
                         onClick = onOpenQuiz,
                         isEnabled = uiState.vocabProgress.total >= QuizGenerator.MIN_WORDS_FOR_QUIZ,
                     )
+                    }
                 }
             }
         }

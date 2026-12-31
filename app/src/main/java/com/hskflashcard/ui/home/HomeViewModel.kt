@@ -122,12 +122,13 @@ class HomeViewModel(
             )
         }.orEmpty()
 
-        // Cross-level SRS reminder so due cards remain visible regardless of the active level tab.
+        // Cross-level SRS reminder & starred count stay visible regardless of the active level tab.
         val srsTrackedCount = allAvailableVocabIds.count { it in progress.srsStates }
         val dueSrsCount = allAvailableVocabIds.count { vocabId ->
             val srs = progress.srsStates[vocabId]
             srs != null && srs.nextReviewEpochDay <= todayEpochDay
         }
+        val starredCount = allAvailableVocabIds.count { it in progress.starredVocabIds }
         val effectiveStreak = StreakCalculator.effectiveCurrentStreak(
             state = progress.studyStreak,
             todayEpochDay = todayEpochDay,
@@ -149,6 +150,7 @@ class HomeViewModel(
             totalExerciseCount = lessonItems.sumOf { it.totalExerciseCount },
             srsTrackedCount = srsTrackedCount,
             dueSrsCount = dueSrsCount,
+            starredCount = starredCount,
             currentStreak = effectiveStreak,
             longestStreak = progress.studyStreak.longestStreak,
             lessons = lessonItems,

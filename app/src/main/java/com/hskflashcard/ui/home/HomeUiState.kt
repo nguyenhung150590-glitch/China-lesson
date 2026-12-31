@@ -45,6 +45,7 @@ data class HomeUiState(
     val totalExerciseCount: Int = 0,
     val srsTrackedCount: Int = 0,
     val dueSrsCount: Int = 0,
+    val starredCount: Int = 0,
     val currentStreak: Int = 0,
     val longestStreak: Int = 0,
     val lessons: List<LessonProgressItem> = emptyList(),

@@ -1,17 +1,22 @@
 package com.hskflashcard.ui.radicals
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,6 +50,10 @@ import com.hskflashcard.data.model.RadicalItem
 import com.hskflashcard.ui.components.LoadingState
 import com.hskflashcard.ui.components.MessageState
 import com.hskflashcard.ui.components.TtsStatusBanner
+import com.hskflashcard.ui.layout.AdaptiveContentContainer
+import com.hskflashcard.ui.layout.AppWindowLayout
+import com.hskflashcard.ui.layout.catalogGridColumns
+import com.hskflashcard.ui.layout.resolveWindowLayout
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,156 +69,193 @@ fun RadicalsScreen(
     onPracticeWriting: (RadicalItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Bộ thủ chữ Hán",
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        if (!uiState.isLoading && uiState.errorMessage == null) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val layout = resolveWindowLayout(maxWidth = maxWidth, maxHeight = maxHeight)
+        val gridColumns = catalogGridColumns(layout)
+
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .displayCutoutPadding()
+                .imePadding(),
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
                             Text(
-                                text = "Hiển thị ${uiState.items.size}/${uiState.totalCount} bộ thủ",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                text = "Bộ thủ chữ Hán",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            if (!uiState.isLoading && uiState.errorMessage == null) {
+                                Text(
+                                    text = "Hiển thị ${uiState.items.size}/${uiState.totalCount} bộ thủ",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Quay lại",
                             )
                         }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Quay lại",
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            )
-        },
-    ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                LoadingState(modifier = Modifier.padding(innerPadding))
-            }
-
-            uiState.errorMessage != null -> {
-                MessageState(
-                    title = "Không thể tải danh sách bộ thủ",
-                    subtitle = uiState.errorMessage,
-                    actionLabel = "Quay lại",
-                    onAction = onBackClick,
-                    modifier = Modifier.padding(innerPadding),
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
                 )
-            }
+            },
+        ) { innerPadding ->
+            when {
+                uiState.isLoading -> {
+                    LoadingState(modifier = Modifier.padding(innerPadding))
+                }
 
-            else -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding()),
-                ) {
+                uiState.errorMessage != null -> {
+                    MessageState(
+                        title = "Không thể tải danh sách bộ thủ",
+                        subtitle = uiState.errorMessage,
+                        actionLabel = "Quay lại",
+                        onAction = onBackClick,
+                        modifier = Modifier.padding(innerPadding),
+                    )
+                }
+
+                else -> {
                     Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                            .fillMaxSize()
+                            .padding(top = innerPadding.calculateTopPadding()),
                     ) {
-                        TtsStatusBanner(ttsStatus = uiState.ttsStatus)
+                        AdaptiveContentContainer {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                TtsStatusBanner(ttsStatus = uiState.ttsStatus)
 
-                        OutlinedTextField(
-                            value = uiState.query,
-                            onValueChange = onQueryChange,
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = {
-                                Text(text = "Tìm bộ thủ, pinyin, Hán Việt, nghĩa…")
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Search,
-                                    contentDescription = null,
-                                )
-                            },
-                            trailingIcon = {
-                                if (uiState.query.isNotEmpty()) {
-                                    IconButton(onClick = onClearQuery) {
+                                OutlinedTextField(
+                                    value = uiState.query,
+                                    onValueChange = onQueryChange,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = {
+                                        Text(text = "Tìm bộ thủ, pinyin, Hán Việt, nghĩa…")
+                                    },
+                                    leadingIcon = {
                                         Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = "Xóa từ khóa",
+                                            imageVector = Icons.Rounded.Search,
+                                            contentDescription = null,
                                         )
-                                    }
-                                }
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                        )
+                                    },
+                                    trailingIcon = {
+                                        if (uiState.query.isNotEmpty()) {
+                                            IconButton(onClick = onClearQuery) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Close,
+                                                    contentDescription = "Xóa từ khóa",
+                                                )
+                                            }
+                                        }
+                                    },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(16.dp),
+                                )
 
-                        if (uiState.availableStrokeCounts.isNotEmpty()) {
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                item(key = "stroke_all") {
-                                    FilterChip(
-                                        selected = uiState.selectedStrokeCount == null,
-                                        onClick = { onStrokeCountFilterChange(null) },
-                                        label = { Text(text = "Tất cả") },
-                                    )
-                                }
-                                items(
-                                    items = uiState.availableStrokeCounts,
-                                    key = { "stroke_$it" },
-                                ) { count ->
-                                    FilterChip(
-                                        selected = uiState.selectedStrokeCount == count,
-                                        onClick = { onStrokeCountFilterChange(count) },
-                                        label = { Text(text = "$count nét") },
-                                    )
+                                if (uiState.availableStrokeCounts.isNotEmpty()) {
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        item(key = "stroke_all") {
+                                            FilterChip(
+                                                selected = uiState.selectedStrokeCount == null,
+                                                onClick = { onStrokeCountFilterChange(null) },
+                                                label = { Text(text = "Tất cả") },
+                                            )
+                                        }
+                                        items(
+                                            items = uiState.availableStrokeCounts,
+                                            key = { "stroke_$it" },
+                                        ) { count ->
+                                            FilterChip(
+                                                selected = uiState.selectedStrokeCount == count,
+                                                onClick = { onStrokeCountFilterChange(count) },
+                                                label = { Text(text = "$count nét") },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    if (uiState.items.isEmpty()) {
-                        MessageState(
-                            title = if (uiState.totalCount == 0) {
-                                "Chưa có dữ liệu bộ thủ"
-                            } else {
-                                "Không tìm thấy bộ thủ phù hợp"
-                            },
-                            subtitle = if (uiState.totalCount == 0) {
-                                "Hãy nạp tệp radicals.json vào app/src/main/assets/ để học bộ thủ."
-                            } else {
-                                "Thử từ khóa khác hoặc chọn bộ lọc Tất cả."
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(bottom = innerPadding.calculateBottomPadding()),
-                        )
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 4.dp,
-                                bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            items(
-                                items = uiState.items,
-                                key = { it.id },
-                            ) { item ->
-                                RadicalCard(
-                                    item = item,
-                                    onSpeakNormal = { onSpeakRadicalNormal(item) },
-                                    onSpeakSlow = { onSpeakRadicalSlow(item) },
-                                    onSpeakExample = onSpeakTextNormal,
-                                    onPracticeWriting = { onPracticeWriting(item) },
+                        if (uiState.items.isEmpty()) {
+                            AdaptiveContentContainer(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .padding(bottom = innerPadding.calculateBottomPadding()),
+                            ) {
+                                MessageState(
+                                    title = if (uiState.totalCount == 0) {
+                                        "Chưa có dữ liệu bộ thủ"
+                                    } else {
+                                        "Không tìm thấy bộ thủ phù hợp"
+                                    },
+                                    subtitle = if (uiState.totalCount == 0) {
+                                        "Hãy nạp tệp radicals.json vào app/src/main/assets/ để học bộ thủ."
+                                    } else {
+                                        "Thử từ khóa khác hoặc chọn bộ lọc Tất cả."
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
                                 )
+                            }
+                        } else {
+                            val gridContent: @Composable () -> Unit = {
+                                LazyVerticalGrid(
+                                    columns = GridCells.Fixed(gridColumns),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        top = 4.dp,
+                                        bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                                    ),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    gridItems(
+                                        items = uiState.items,
+                                        key = { it.id },
+                                    ) { item ->
+                                        RadicalCard(
+                                            item = item,
+                                            onSpeakNormal = { onSpeakRadicalNormal(item) },
+                                            onSpeakSlow = { onSpeakRadicalSlow(item) },
+                                            onSpeakExample = onSpeakTextNormal,
+                                            onPracticeWriting = { onPracticeWriting(item) },
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (layout == AppWindowLayout.MEDIUM) {
+                                AdaptiveContentContainer(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                ) {
+                                    gridContent()
+                                }
+                            } else {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                ) {
+                                    gridContent()
+                                }
                             }
                         }
                     }

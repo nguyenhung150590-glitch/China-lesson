@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,6 +54,7 @@ import com.hskflashcard.ui.components.LoadingState
 import com.hskflashcard.ui.components.MessageState
 import com.hskflashcard.ui.components.TtsStatusBanner
 import com.hskflashcard.ui.exercise.components.TokenChipFlow
+import com.hskflashcard.ui.layout.AdaptiveContentContainer
 import com.hskflashcard.ui.theme.extendedColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,7 +76,10 @@ fun SentenceExerciseScreen(
     val extendedColors = MaterialTheme.extendedColors
 
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .displayCutoutPadding()
+            .imePadding(),
         topBar = {
             TopAppBar(
                 title = {
@@ -162,15 +168,19 @@ fun SentenceExerciseScreen(
             }
 
             uiState.isSessionCompleted -> {
-                ExerciseCompletedContent(
-                    completedCount = uiState.completedCountInLesson,
-                    totalCount = uiState.totalCount,
-                    onRestart = onRestartSession,
-                    onBackClick = onBackClick,
+                AdaptiveContentContainer(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding),
-                )
+                ) {
+                    ExerciseCompletedContent(
+                        completedCount = uiState.completedCountInLesson,
+                        totalCount = uiState.totalCount,
+                        onRestart = onRestartSession,
+                        onBackClick = onBackClick,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
 
             else -> {
@@ -194,14 +204,15 @@ fun SentenceExerciseScreen(
                     ExerciseCheckState.IDLE -> MaterialTheme.colorScheme.outlineVariant
                 }
 
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(innerPadding)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
+                AdaptiveContentContainer(modifier = Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(innerPadding)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
                     TtsStatusBanner(ttsStatus = uiState.ttsStatus)
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -362,6 +373,7 @@ fun SentenceExerciseScreen(
                             enabled = chipsEditable,
                         )
                     }
+                    }
                 }
             }
         }
@@ -465,13 +477,14 @@ private fun ExerciseBottomBar(
         tonalElevation = 3.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        AdaptiveContentContainer {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
             when (checkState) {
                 ExerciseCheckState.IDLE -> {
                     Button(
@@ -539,6 +552,7 @@ private fun ExerciseBottomBar(
                         Text(text = nextLabel)
                     }
                 }
+            }
             }
         }
     }

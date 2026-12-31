@@ -2,6 +2,7 @@ package com.hskflashcard.ui.grammar
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,6 +26,7 @@ import com.hskflashcard.ui.components.LoadingState
 import com.hskflashcard.ui.components.MessageState
 import com.hskflashcard.ui.components.TtsStatusBanner
 import com.hskflashcard.ui.grammar.components.GrammarCard
+import com.hskflashcard.ui.layout.AdaptiveContentContainer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,7 +40,9 @@ fun GrammarScreen(
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .displayCutoutPadding(),
         topBar = {
             TopAppBar(
                 title = {
@@ -115,31 +119,33 @@ fun GrammarScreen(
             }
 
             else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = innerPadding.calculateTopPadding() + 12.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item(key = "tts_banner") {
-                        TtsStatusBanner(ttsStatus = uiState.ttsStatus)
-                    }
+                AdaptiveContentContainer(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = innerPadding.calculateTopPadding() + 12.dp,
+                            bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        item(key = "tts_banner") {
+                            TtsStatusBanner(ttsStatus = uiState.ttsStatus)
+                        }
 
-                    items(
-                        items = uiState.items,
-                        key = { it.grammar.id },
-                    ) { item ->
-                        GrammarCard(
-                            item = item,
-                            onToggleExpanded = { onToggleExpanded(item.grammar.id) },
-                            onToggleUnderstood = { onToggleUnderstood(item.grammar.id) },
-                            onSpeakExample = onSpeakExample,
-                            onSpeakExampleSlow = onSpeakExampleSlow,
-                        )
+                        items(
+                            items = uiState.items,
+                            key = { it.grammar.id },
+                        ) { item ->
+                            GrammarCard(
+                                item = item,
+                                onToggleExpanded = { onToggleExpanded(item.grammar.id) },
+                                onToggleUnderstood = { onToggleUnderstood(item.grammar.id) },
+                                onSpeakExample = onSpeakExample,
+                                onSpeakExampleSlow = onSpeakExampleSlow,
+                            )
+                        }
                     }
                 }
             }

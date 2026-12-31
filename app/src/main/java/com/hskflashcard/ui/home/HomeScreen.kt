@@ -2,17 +2,25 @@ package com.hskflashcard.ui.home
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,9 +33,11 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,12 +58,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.hskflashcard.data.model.CourseLevelCatalog
 import com.hskflashcard.data.model.CourseLevelInfo
 import com.hskflashcard.ui.components.LoadingState
 import com.hskflashcard.ui.components.MessageState
+import com.hskflashcard.ui.layout.AppWindowLayout
+import com.hskflashcard.ui.layout.homeLessonColumns
+import com.hskflashcard.ui.layout.rememberAppWindowLayout
+import com.hskflashcard.ui.layout.resolveWindowLayout
 import com.hskflashcard.ui.theme.extendedColors
 import kotlin.math.roundToInt
 
@@ -66,6 +81,7 @@ fun HomeScreen(
     onOpenDictionary: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDueFlashcards: () -> Unit,
+    onOpenStarredFlashcards: () -> Unit = {},
     onOpenRadicals: () -> Unit = {},
     onRefreshDate: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -75,35 +91,49 @@ fun HomeScreen(
         onPauseOrDispose {}
     }
 
+    val topBarLayout = rememberAppWindowLayout()
+    val isCoverTopBar = topBarLayout == AppWindowLayout.COVER
+
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .displayCutoutPadding()
+            .imePadding(),
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Text(
                             text = if (uiState.courseLevel.isNotBlank()) {
-                                "Lộ trình ${uiState.courseLevel}"
+                                if (isCoverTopBar) uiState.courseLevel else "Lộ trình ${uiState.courseLevel}"
                             } else {
                                 "HSK Flashcard"
                             },
-                            style = MaterialTheme.typography.titleLarge,
+                            style = if (isCoverTopBar) {
+                                MaterialTheme.typography.titleMedium
+                            } else {
+                                MaterialTheme.typography.titleLarge
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        when {
-                            uiState.isLoading -> Unit
-                            uiState.isSelectedLevelAvailable && uiState.courseVersion.isNotBlank() -> {
-                                Text(
-                                    text = "Chuẩn ${uiState.courseVersion}",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            !uiState.isSelectedLevelAvailable -> {
-                                Text(
-                                    text = "Chưa có dữ liệu",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                        if (!isCoverTopBar) {
+                            when {
+                                uiState.isLoading -> Unit
+                                uiState.isSelectedLevelAvailable && uiState.courseVersion.isNotBlank() -> {
+                                    Text(
+                                        text = "Chuẩn ${uiState.courseVersion}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                !uiState.isSelectedLevelAvailable -> {
+                                    Text(
+                                        text = "Chưa có dữ liệu",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                     }
@@ -142,92 +172,228 @@ fun HomeScreen(
             }
 
             else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = innerPadding.calculateTopPadding() + 12.dp,
-                        bottom = innerPadding.calculateBottomPadding() + 24.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    if (uiState.levels.isNotEmpty()) {
-                        item(key = "level_selector") {
-                            LevelSelectorRow(
-                                levels = uiState.levels,
-                                selectedLevelId = uiState.selectedLevelId,
-                                onSelectLevel = onSelectLevel,
-                            )
-                        }
-                    }
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val layout = resolveWindowLayout(maxWidth = maxWidth, maxHeight = maxHeight)
+                    val isCover = layout == AppWindowLayout.COVER
+                    val isExpanded = layout == AppWindowLayout.EXPANDED
+                    val gridColumns = homeLessonColumns(layout)
+                    val horizontalPadding = if (isCover) 10.dp else 16.dp
+                    val verticalSpacing = if (isCover) 8.dp else 14.dp
 
-                    if (uiState.isSelectedLevelAvailable) {
-                        item(key = "overview") {
-                            CourseOverviewCard(uiState = uiState)
-                        }
-
-                        item(key = "daily_streak_srs") {
-                            DailyStreakAndSrsCard(
-                                uiState = uiState,
-                                onOpenDueFlashcards = onOpenDueFlashcards,
-                            )
-                        }
-
-                        item(key = "radicals_writing") {
-                            RadicalsAndWritingCard(onClick = onOpenRadicals)
-                        }
-
-                        item(key = "lessons_header") {
-                            Text(
-                                text = "Danh sách bài học",
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(top = 6.dp, start = 4.dp),
-                            )
-                        }
-
-                        if (uiState.lessons.isEmpty()) {
-                            item(key = "empty_lessons") {
-                                Text(
-                                    text = "Chưa có bài học nào trong dữ liệu khóa học.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(start = 4.dp),
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(gridColumns),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = horizontalPadding,
+                            end = horizontalPadding,
+                            top = innerPadding.calculateTopPadding() + if (isCover) 6.dp else 12.dp,
+                            bottom = innerPadding.calculateBottomPadding() + if (isCover) 12.dp else 24.dp,
+                        ),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+                    ) {
+                        if (isCover) {
+                            item(
+                                key = "cover_quick_actions",
+                                span = { GridItemSpan(maxLineSpan) },
+                            ) {
+                                CoverQuickActionsCard(
+                                    uiState = uiState,
+                                    onOpenDueFlashcards = onOpenDueFlashcards,
+                                    onOpenStarredAction = {
+                                        if (uiState.starredCount > 0) {
+                                            onOpenStarredFlashcards()
+                                        } else {
+                                            onOpenDictionary()
+                                        }
+                                    },
                                 )
+                            }
+
+                            if (uiState.levels.isNotEmpty()) {
+                                item(
+                                    key = "level_selector",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                ) {
+                                    LevelSelectorRow(
+                                        levels = uiState.levels,
+                                        selectedLevelId = uiState.selectedLevelId,
+                                        onSelectLevel = onSelectLevel,
+                                        compact = true,
+                                    )
+                                }
+                            }
+
+                            item(
+                                key = "radicals_writing",
+                                span = { GridItemSpan(maxLineSpan) },
+                            ) {
+                                RadicalsAndWritingCard(
+                                    onClick = onOpenRadicals,
+                                    compact = true,
+                                )
+                            }
+
+                            if (uiState.isSelectedLevelAvailable) {
+                                gridItems(
+                                    items = uiState.lessons,
+                                    key = { it.lessonId },
+                                ) { lesson ->
+                                    CoverLessonCard(
+                                        item = lesson,
+                                        onClick = { onLessonClick(lesson.lessonId) },
+                                    )
+                                }
+                            } else {
+                                item(
+                                    key = "level_unavailable",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                ) {
+                                    val defaultAvailable = uiState.levels.any {
+                                        it.id == CourseLevelCatalog.DEFAULT_LEVEL_ID && it.isAvailable
+                                    }
+                                    LevelUnavailableCard(
+                                        levelInfo = uiState.selectedLevelInfo,
+                                        showBackToDefault = defaultAvailable &&
+                                            uiState.selectedLevelId != CourseLevelCatalog.DEFAULT_LEVEL_ID,
+                                        onBackToDefault = { onSelectLevel(CourseLevelCatalog.DEFAULT_LEVEL_ID) },
+                                    )
+                                }
                             }
                         } else {
-                            items(
-                                items = uiState.lessons,
-                                key = { it.lessonId },
-                            ) { lesson ->
-                                LessonCard(
-                                    item = lesson,
-                                    onClick = { onLessonClick(lesson.lessonId) },
-                                )
+                            if (uiState.levels.isNotEmpty()) {
+                                item(
+                                    key = "level_selector",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                ) {
+                                    LevelSelectorRow(
+                                        levels = uiState.levels,
+                                        selectedLevelId = uiState.selectedLevelId,
+                                        onSelectLevel = onSelectLevel,
+                                    )
+                                }
                             }
-                        }
-                    } else {
-                        item(key = "daily_streak_srs") {
-                            DailyStreakAndSrsCard(
-                                uiState = uiState,
-                                onOpenDueFlashcards = onOpenDueFlashcards,
-                            )
-                        }
 
-                        item(key = "radicals_writing") {
-                            RadicalsAndWritingCard(onClick = onOpenRadicals)
-                        }
+                            if (uiState.isSelectedLevelAvailable) {
+                                if (isExpanded) {
+                                    item(
+                                        key = "expanded_dashboard_row",
+                                        span = { GridItemSpan(maxLineSpan) },
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(IntrinsicSize.Max),
+                                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        ) {
+                                            CourseOverviewCard(
+                                                uiState = uiState,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight(),
+                                            )
+                                            DailyStreakAndSrsCard(
+                                                uiState = uiState,
+                                                onOpenDueFlashcards = onOpenDueFlashcards,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight(),
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    item(
+                                        key = "overview",
+                                        span = { GridItemSpan(maxLineSpan) },
+                                    ) {
+                                        CourseOverviewCard(uiState = uiState)
+                                    }
 
-                        item(key = "level_unavailable") {
-                            val defaultAvailable = uiState.levels.any {
-                                it.id == CourseLevelCatalog.DEFAULT_LEVEL_ID && it.isAvailable
+                                    item(
+                                        key = "daily_streak_srs",
+                                        span = { GridItemSpan(maxLineSpan) },
+                                    ) {
+                                        DailyStreakAndSrsCard(
+                                            uiState = uiState,
+                                            onOpenDueFlashcards = onOpenDueFlashcards,
+                                        )
+                                    }
+                                }
+
+                                item(
+                                    key = "radicals_writing",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                ) {
+                                    RadicalsAndWritingCard(onClick = onOpenRadicals)
+                                }
+
+                                item(
+                                    key = "lessons_header",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                ) {
+                                    Text(
+                                        text = "Danh sách bài học",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+                                    )
+                                }
+
+                                if (uiState.lessons.isEmpty()) {
+                                    item(
+                                        key = "empty_lessons",
+                                        span = { GridItemSpan(maxLineSpan) },
+                                    ) {
+                                        Text(
+                                            text = "Chưa có bài học nào trong dữ liệu khóa học.",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(start = 4.dp),
+                                        )
+                                    }
+                                } else {
+                                    gridItems(
+                                        items = uiState.lessons,
+                                        key = { it.lessonId },
+                                    ) { lesson ->
+                                        LessonCard(
+                                            item = lesson,
+                                            onClick = { onLessonClick(lesson.lessonId) },
+                                        )
+                                    }
+                                }
+                            } else {
+                                item(
+                                    key = "daily_streak_srs",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                ) {
+                                    DailyStreakAndSrsCard(
+                                        uiState = uiState,
+                                        onOpenDueFlashcards = onOpenDueFlashcards,
+                                    )
+                                }
+
+                                item(
+                                    key = "radicals_writing",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                ) {
+                                    RadicalsAndWritingCard(onClick = onOpenRadicals)
+                                }
+
+                                item(
+                                    key = "level_unavailable",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                ) {
+                                    val defaultAvailable = uiState.levels.any {
+                                        it.id == CourseLevelCatalog.DEFAULT_LEVEL_ID && it.isAvailable
+                                    }
+                                    LevelUnavailableCard(
+                                        levelInfo = uiState.selectedLevelInfo,
+                                        showBackToDefault = defaultAvailable &&
+                                            uiState.selectedLevelId != CourseLevelCatalog.DEFAULT_LEVEL_ID,
+                                        onBackToDefault = { onSelectLevel(CourseLevelCatalog.DEFAULT_LEVEL_ID) },
+                                    )
+                                }
                             }
-                            LevelUnavailableCard(
-                                levelInfo = uiState.selectedLevelInfo,
-                                showBackToDefault = defaultAvailable &&
-                                    uiState.selectedLevelId != CourseLevelCatalog.DEFAULT_LEVEL_ID,
-                                onBackToDefault = { onSelectLevel(CourseLevelCatalog.DEFAULT_LEVEL_ID) },
-                            )
                         }
                     }
                 }
@@ -237,13 +403,172 @@ fun HomeScreen(
 }
 
 @Composable
+private fun CoverQuickActionsCard(
+    uiState: HomeUiState,
+    onOpenDueFlashcards: () -> Unit,
+    onOpenStarredAction: () -> Unit,
+) {
+    val extendedColors = MaterialTheme.extendedColors
+    val hasActiveStreak = uiState.currentStreak > 0
+
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.LocalFireDepartment,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = if (hasActiveStreak) extendedColors.warning else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "${uiState.currentStreak} ngày liên tiếp",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+                Text(
+                    text = "Kỷ lục ${uiState.longestStreak}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Button(
+                    onClick = onOpenDueFlashcards,
+                    enabled = uiState.dueSrsCount > 0,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Icon(
+                        imageVector = if (uiState.dueSrsCount > 0) Icons.Rounded.PlayArrow else Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = if (uiState.dueSrsCount > 0) {
+                            " Ôn SRS (${uiState.dueSrsCount})"
+                        } else {
+                            " Đã ôn xong"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = onOpenStarredAction,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = if (uiState.starredCount > 0) {
+                            " Ôn từ khó (${uiState.starredCount})"
+                        } else {
+                            " Ôn từ khó"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoverLessonCard(
+    item: LessonProgressItem,
+    onClick: () -> Unit,
+) {
+    val extendedColors = MaterialTheme.extendedColors
+    ElevatedCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Bài ${item.lessonNumber} · ${item.titleHanzi}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = "${item.completedItems}/${item.totalItems}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+            LinearProgressIndicator(
+                progress = { item.progressFraction },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(50)),
+                color = if (item.isCompleted) extendedColors.success else MaterialTheme.colorScheme.primary,
+                strokeCap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
+@Composable
 private fun LevelSelectorRow(
     levels: List<CourseLevelInfo>,
     selectedLevelId: String,
     onSelectLevel: (String) -> Unit,
+    compact: Boolean = false,
 ) {
     LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
     ) {
         items(
             items = levels,
@@ -254,7 +579,9 @@ private fun LevelSelectorRow(
                 onClick = { onSelectLevel(level.id) },
                 label = {
                     Text(
-                        text = if (level.isAvailable) level.title else "${level.title} · Chưa có",
+                        text = if (level.isAvailable || compact) level.title else "${level.title} · Chưa có",
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 },
             )
@@ -324,64 +651,72 @@ private fun LevelUnavailableCard(
 private fun DailyStreakAndSrsCard(
     uiState: HomeUiState,
     onOpenDueFlashcards: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val extendedColors = MaterialTheme.extendedColors
     val hasActiveStreak = uiState.currentStreak > 0
 
     ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (hasActiveStreak) {
-                        extendedColors.warningContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
-                    },
-                    contentColor = if (hasActiveStreak) {
-                        extendedColors.warning
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.size(44.dp),
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.LocalFireDepartment,
-                        contentDescription = null,
-                        modifier = Modifier.padding(10.dp),
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (hasActiveStreak) {
+                            extendedColors.warningContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        contentColor = if (hasActiveStreak) {
+                            extendedColors.warning
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(44.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocalFireDepartment,
+                            contentDescription = null,
+                            modifier = Modifier.padding(10.dp),
+                        )
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "Chuỗi ngày học",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "${uiState.currentStreak} ngày liên tiếp · Kỷ lục ${uiState.longestStreak} ngày",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = "Chuỗi ngày học",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "${uiState.currentStreak} ngày liên tiếp · Kỷ lục ${uiState.longestStreak} ngày",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                HorizontalDivider()
             }
 
-            HorizontalDivider()
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -456,29 +791,30 @@ private fun DailyStreakAndSrsCard(
 @Composable
 private fun RadicalsAndWritingCard(
     onClick: () -> Unit,
+    compact: Boolean = false,
 ) {
     ElevatedCard(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(if (compact) 14.dp else 18.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = if (compact) 12.dp else 16.dp, vertical = if (compact) 10.dp else 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(if (compact) 10.dp else 14.dp),
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.size(44.dp),
+                modifier = Modifier.size(if (compact) 34.dp else 44.dp),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Edit,
                     contentDescription = null,
-                    modifier = Modifier.padding(10.dp),
+                    modifier = Modifier.padding(if (compact) 8.dp else 10.dp),
                 )
             }
 
@@ -490,12 +826,16 @@ private fun RadicalsAndWritingCard(
                     text = "Bộ thủ & Tập viết",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = "Tra cứu bộ thủ và luyện viết ô 米字格 bằng bút hoặc tay",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (!compact) {
+                    Text(
+                        text = "Tra cứu bộ thủ và luyện viết ô 米字格 bằng bút hoặc tay",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
             Icon(
@@ -510,6 +850,7 @@ private fun RadicalsAndWritingCard(
 @Composable
 private fun CourseOverviewCard(
     uiState: HomeUiState,
+    modifier: Modifier = Modifier,
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = uiState.overallProgressFraction,
@@ -518,53 +859,59 @@ private fun CourseOverviewCard(
     val percent = (uiState.overallProgressFraction * 100f).roundToInt()
 
     ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(18.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Tổng quan tiến độ",
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    Text(
-                        text = "${uiState.totalCompletedItems}/${uiState.totalItems} mục đã hoàn thành",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = "$percent%",
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Tổng quan tiến độ",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = "${uiState.totalCompletedItems}/${uiState.totalItems} mục đã hoàn thành",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ) {
+                        Text(
+                            text = "$percent%",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        )
+                    }
                 }
+
+                LinearProgressIndicator(
+                    progress = { animatedProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(50)),
+                    strokeCap = StrokeCap.Round,
+                )
             }
 
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(50)),
-                strokeCap = StrokeCap.Round,
-            )
-
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .padding(top = 14.dp)
+                    .fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OverviewStatTile(
@@ -608,11 +955,15 @@ private fun OverviewStatTile(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                softWrap = false,
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
             )
         }
     }
@@ -698,16 +1049,22 @@ private fun LessonCard(
                 Text(
                     text = item.titleHanzi,
                     style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = item.titlePinyin,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = item.titleVi,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -728,19 +1085,25 @@ private fun LessonCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Từ vựng ${item.learnedVocabCount}/${item.totalVocabCount}",
+                    text = "Từ ${item.learnedVocabCount}/${item.totalVocabCount}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
                 )
                 Text(
-                    text = "Ngữ pháp ${item.understoodGrammarCount}/${item.totalGrammarCount}",
+                    text = "NP ${item.understoodGrammarCount}/${item.totalGrammarCount}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
                 )
                 Text(
-                    text = "Ghép câu ${item.completedExerciseCount}/${item.totalExerciseCount}",
+                    text = "Câu ${item.completedExerciseCount}/${item.totalExerciseCount}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
         }

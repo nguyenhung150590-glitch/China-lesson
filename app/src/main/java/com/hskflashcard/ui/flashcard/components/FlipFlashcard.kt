@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +49,7 @@ fun FlipFlashcard(
     onSpeakNormal: () -> Unit,
     onSpeakSlow: () -> Unit,
     onSpeakExample: () -> Unit,
+    isCoverMode: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val rotation by animateFloatAsState(
@@ -64,13 +66,14 @@ fun FlipFlashcard(
                 rotationY = rotation
                 cameraDistance = 12f * density
             },
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(if (isCoverMode) 20.dp else 28.dp),
     ) {
         if (rotation <= 90f) {
             FlashcardFront(
                 word = word,
                 onSpeakNormal = onSpeakNormal,
                 onSpeakSlow = onSpeakSlow,
+                isCoverMode = isCoverMode,
             )
         } else {
             Box(
@@ -83,6 +86,7 @@ fun FlipFlashcard(
                 FlashcardBack(
                     word = word,
                     onSpeakExample = onSpeakExample,
+                    isCoverMode = isCoverMode,
                 )
             }
         }
@@ -94,41 +98,48 @@ private fun FlashcardFront(
     word: VocabWord,
     onSpeakNormal: () -> Unit,
     onSpeakSlow: () -> Unit,
+    isCoverMode: Boolean,
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(if (isCoverMode) 12.dp else 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = if (isCoverMode) {
+            Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+        } else {
+            Arrangement.SpaceBetween
+        },
     ) {
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+        if (!isCoverMode) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.TouchApp,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = "Chạm thẻ để xem nghĩa",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.TouchApp,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        text = "Chạm thẻ để xem nghĩa",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 
         Text(
             text = word.hanzi,
-            fontSize = 64.sp,
-            lineHeight = 76.sp,
+            fontSize = if (isCoverMode) 46.sp else 64.sp,
+            lineHeight = if (isCoverMode) 54.sp else 76.sp,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface,
@@ -136,30 +147,43 @@ private fun FlashcardFront(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(
+                if (isCoverMode) 8.dp else 12.dp,
+                Alignment.CenterHorizontally,
+            ),
         ) {
             FilledTonalButton(
                 onClick = onSpeakNormal,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(if (isCoverMode) 12.dp else 16.dp),
+                contentPadding = if (isCoverMode) {
+                    PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                } else {
+                    PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                },
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(if (isCoverMode) 16.dp else 18.dp),
                 )
-                Text(text = "  Chuẩn 1.0x")
+                Text(text = if (isCoverMode) " 1.0x" else "  Chuẩn 1.0x")
             }
 
             OutlinedButton(
                 onClick = onSpeakSlow,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(if (isCoverMode) 12.dp else 16.dp),
+                contentPadding = if (isCoverMode) {
+                    PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                } else {
+                    PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                },
             ) {
                 Icon(
                     imageVector = Icons.Rounded.SlowMotionVideo,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(if (isCoverMode) 16.dp else 18.dp),
                 )
-                Text(text = "  Chậm 0.65x")
+                Text(text = if (isCoverMode) " 0.65x" else "  Chậm 0.65x")
             }
         }
     }
@@ -169,24 +193,25 @@ private fun FlashcardFront(
 private fun FlashcardBack(
     word: VocabWord,
     onSpeakExample: () -> Unit,
+    isCoverMode: Boolean,
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(if (isCoverMode) 12.dp else 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isCoverMode) 6.dp else 12.dp),
     ) {
         Text(
             text = word.hanzi,
-            style = MaterialTheme.typography.headlineMedium,
+            style = if (isCoverMode) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         Text(
             text = word.pinyin,
-            style = MaterialTheme.typography.headlineLarge,
+            style = if (isCoverMode) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
         )
@@ -199,31 +224,38 @@ private fun FlashcardBack(
             ) {
                 Text(
                     text = "Hán Việt: ${word.hanViet}",
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    style = if (isCoverMode) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(
+                        horizontal = if (isCoverMode) 10.dp else 14.dp,
+                        vertical = if (isCoverMode) 3.dp else 6.dp,
+                    ),
                 )
             }
         }
 
         Text(
             text = word.meaningVi,
-            style = MaterialTheme.typography.titleLarge,
+            style = if (isCoverMode) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurface,
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-        HorizontalDivider()
-        Spacer(modifier = Modifier.height(4.dp))
+        if (!isCoverMode) {
+            Spacer(modifier = Modifier.height(4.dp))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(4.dp))
+        } else {
+            HorizontalDivider()
+        }
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(if (isCoverMode) 12.dp else 18.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(if (isCoverMode) 10.dp else 16.dp),
+                verticalArrangement = Arrangement.spacedBy(if (isCoverMode) 3.dp else 6.dp),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -232,13 +264,17 @@ private fun FlashcardBack(
                 ) {
                     Text(
                         text = "Ví dụ",
-                        style = MaterialTheme.typography.labelLarge,
+                        style = if (isCoverMode) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    IconButton(onClick = onSpeakExample) {
+                    IconButton(
+                        onClick = onSpeakExample,
+                        modifier = if (isCoverMode) Modifier.size(28.dp) else Modifier,
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = "Đọc câu ví dụ",
+                            modifier = if (isCoverMode) Modifier.size(16.dp) else Modifier,
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -246,26 +282,28 @@ private fun FlashcardBack(
 
                 Text(
                     text = word.exampleHanzi,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = if (isCoverMode) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = word.examplePinyin,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = if (isCoverMode) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
                     text = word.exampleVi,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = if (isCoverMode) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
 
-        Text(
-            text = "Chạm để lật lại mặt trước",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (!isCoverMode) {
+            Text(
+                text = "Chạm để lật lại mặt trước",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

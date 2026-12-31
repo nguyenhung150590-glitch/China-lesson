@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,6 +59,7 @@ import com.hskflashcard.data.backup.BackupManager
 import com.hskflashcard.data.backup.BackupPayload
 import com.hskflashcard.data.backup.BackupRestoreMode
 import com.hskflashcard.ui.components.openTtsSettingsSafely
+import com.hskflashcard.ui.layout.AdaptiveContentContainer
 import com.hskflashcard.ui.theme.extendedColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,7 +108,9 @@ fun SettingsScreen(
     }
 
     Scaffold(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .displayCutoutPadding(),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
@@ -125,42 +129,44 @@ fun SettingsScreen(
             )
         },
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
-                top = innerPadding.calculateTopPadding() + 12.dp,
-                bottom = innerPadding.calculateBottomPadding() + 24.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item(key = "tts_settings") {
-                TtsSettingsCard(
-                    ttsStatus = uiState.ttsStatus,
-                    onOpenTtsSettings = { openTtsSettingsSafely(context) },
-                )
-            }
+        AdaptiveContentContainer(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = innerPadding.calculateTopPadding() + 12.dp,
+                    bottom = innerPadding.calculateBottomPadding() + 24.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item(key = "tts_settings") {
+                    TtsSettingsCard(
+                        ttsStatus = uiState.ttsStatus,
+                        onOpenTtsSettings = { openTtsSettingsSafely(context) },
+                    )
+                }
 
-            item(key = "backup_restore") {
-                BackupRestoreCard(
-                    isBusy = uiState.isBusy,
-                    onExportClick = {
-                        createBackupLauncher.launch(onSuggestedBackupFileName())
-                    },
-                    onImportClick = {
-                        // Broad MIME list prevents OEM file pickers from graying out .json files.
-                        openBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                    },
-                )
-            }
+                item(key = "backup_restore") {
+                    BackupRestoreCard(
+                        isBusy = uiState.isBusy,
+                        onExportClick = {
+                            createBackupLauncher.launch(onSuggestedBackupFileName())
+                        },
+                        onImportClick = {
+                            // Broad MIME list prevents OEM file pickers from graying out .json files.
+                            openBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                        },
+                    )
+                }
 
-            item(key = "reset_progress") {
-                ResetProgressCard(
-                    hasAnyProgress = uiState.hasAnyProgress,
-                    isBusy = uiState.isBusy,
-                    onResetClick = { showResetDialog = true },
-                )
+                item(key = "reset_progress") {
+                    ResetProgressCard(
+                        hasAnyProgress = uiState.hasAnyProgress,
+                        isBusy = uiState.isBusy,
+                        onResetClick = { showResetDialog = true },
+                    )
+                }
             }
         }
     }

@@ -1,20 +1,25 @@
 package com.hskflashcard.ui.dictionary
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -58,6 +63,11 @@ import androidx.compose.ui.unit.sp
 import com.hskflashcard.ui.components.LoadingState
 import com.hskflashcard.ui.components.MessageState
 import com.hskflashcard.ui.components.TtsStatusBanner
+import com.hskflashcard.ui.layout.AdaptiveContentContainer
+import com.hskflashcard.ui.layout.AppWindowLayout
+import com.hskflashcard.ui.layout.catalogGridColumns
+import com.hskflashcard.ui.layout.isNarrowCompactWidth
+import com.hskflashcard.ui.layout.resolveWindowLayout
 import com.hskflashcard.ui.quiz.QuizGenerator
 import com.hskflashcard.ui.theme.extendedColors
 import kotlinx.coroutines.launch
@@ -81,257 +91,327 @@ fun DictionaryScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = if (uiState.showLevelFilters) {
-                                "Từ điển HSK"
-                            } else {
-                                "Từ điển ${uiState.availableLevels.firstOrNull()?.title ?: "HSK 1"}"
-                            },
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        if (!uiState.isLoading && uiState.errorMessage == null) {
-                            Text(
-                                text = "Hiển thị ${uiState.items.size}/${uiState.totalWordsCount} từ",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Quay lại",
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                ),
-            )
-        },
-        bottomBar = {
-            if (!uiState.isLoading && uiState.errorMessage == null && uiState.hasStarredWords) {
-                Surface(
-                    tonalElevation = 3.dp,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .navigationBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Button(
-                            onClick = onOpenStarredFlashcards,
-                            modifier = Modifier
-                                .weight(1.55f)
-                                .height(52.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Star,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = " Ôn Flashcard từ khó (${uiState.starredCount})",
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val layout = resolveWindowLayout(maxWidth = maxWidth, maxHeight = maxHeight)
+        val gridColumns = catalogGridColumns(layout)
+        val isNarrow = isNarrowCompactWidth(maxWidth.value.toInt())
 
-                        FilledTonalButton(
-                            onClick = {
-                                if (uiState.starredCount >= QuizGenerator.MIN_WORDS_FOR_QUIZ) {
-                                    onOpenStarredQuiz()
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .displayCutoutPadding()
+                .imePadding(),
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = if (uiState.showLevelFilters) {
+                                    "Từ điển HSK"
                                 } else {
-                                    coroutineScope.launch {
-                                        snackbarHostState.showSnackbar(
-                                            "Cần gắn sao ít nhất 4 từ để làm Quiz từ khó (hiện có ${uiState.starredCount}/4).",
-                                        )
-                                    }
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(52.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Headphones,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Text(
-                                text = " Quiz từ khó",
-                                fontSize = 13.sp,
+                                    "Từ điển ${uiState.availableLevels.firstOrNull()?.title ?: "HSK 1"}"
+                                },
+                                style = MaterialTheme.typography.titleLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                        }
-                    }
-                }
-            }
-        },
-    ) { innerPadding ->
-        when {
-            uiState.isLoading -> {
-                LoadingState(modifier = Modifier.padding(innerPadding))
-            }
-
-            uiState.errorMessage != null -> {
-                MessageState(
-                    title = "Không thể tải từ điển",
-                    subtitle = uiState.errorMessage,
-                    actionLabel = "Quay lại",
-                    onAction = onBackClick,
-                    modifier = Modifier.padding(innerPadding),
-                )
-            }
-
-            else -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding()),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        TtsStatusBanner(ttsStatus = uiState.ttsStatus)
-
-                        OutlinedTextField(
-                            value = uiState.query,
-                            onValueChange = onQueryChange,
-                            modifier = Modifier.fillMaxWidth(),
-                            placeholder = {
-                                Text(text = "Tìm chữ Hán, pinyin, Hán Việt, nghĩa…")
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Search,
-                                    contentDescription = null,
+                            if (!uiState.isLoading && uiState.errorMessage == null) {
+                                Text(
+                                    text = "Hiển thị ${uiState.items.size}/${uiState.totalWordsCount} từ",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                            },
-                            trailingIcon = {
-                                if (uiState.query.isNotEmpty()) {
-                                    IconButton(onClick = onClearQuery) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = "Xóa từ khóa",
-                                        )
-                                    }
-                                }
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp),
-                        )
-
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            FilterChip(
-                                selected = uiState.filter == DictionaryFilter.ALL,
-                                onClick = { onFilterChange(DictionaryFilter.ALL) },
-                                label = { Text(text = "Tất cả (${uiState.totalWordsCount})") },
+                            }
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Quay lại",
                             )
-                            FilterChip(
-                                selected = uiState.filter == DictionaryFilter.STARRED_ONLY,
-                                onClick = { onFilterChange(DictionaryFilter.STARRED_ONLY) },
-                                leadingIcon = {
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
+                )
+            },
+            bottomBar = {
+                if (!uiState.isLoading && uiState.errorMessage == null && uiState.hasStarredWords) {
+                    Surface(
+                        tonalElevation = 3.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        AdaptiveContentContainer {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .navigationBarsPadding()
+                                    .padding(
+                                        horizontal = if (isNarrow) 12.dp else 16.dp,
+                                        vertical = 10.dp,
+                                    ),
+                                horizontalArrangement = Arrangement.spacedBy(if (isNarrow) 8.dp else 10.dp),
+                            ) {
+                                Button(
+                                    onClick = onOpenStarredFlashcards,
+                                    modifier = Modifier
+                                        .weight(if (isNarrow) 1.35f else 1.55f)
+                                        .height(50.dp),
+                                    shape = RoundedCornerShape(16.dp),
+                                    contentPadding = PaddingValues(
+                                        horizontal = if (isNarrow) 8.dp else 10.dp,
+                                        vertical = 8.dp,
+                                    ),
+                                ) {
                                     Icon(
-                                        imageVector = if (uiState.filter == DictionaryFilter.STARRED_ONLY) {
-                                            Icons.Rounded.Star
-                                        } else {
-                                            Icons.Rounded.StarOutline
-                                        },
+                                        imageVector = Icons.Rounded.Star,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),
                                     )
-                                },
-                                label = { Text(text = "Từ đã gắn sao (${uiState.starredCount})") },
-                            )
-                        }
-
-                        if (uiState.showLevelFilters) {
-                            LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                item(key = "level_all") {
-                                    FilterChip(
-                                        selected = uiState.selectedLevelFilterId == null,
-                                        onClick = { onLevelFilterChange(null) },
-                                        label = { Text(text = "Tất cả cấp độ") },
+                                    Text(
+                                        text = if (isNarrow) {
+                                            " Flashcard (${uiState.starredCount})"
+                                        } else {
+                                            " Ôn Flashcard từ khó (${uiState.starredCount})"
+                                        },
+                                        fontSize = 13.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
-                                items(
-                                    items = uiState.availableLevels,
-                                    key = { it.id },
-                                ) { level ->
-                                    FilterChip(
-                                        selected = uiState.selectedLevelFilterId == level.id,
-                                        onClick = { onLevelFilterChange(level.id) },
-                                        label = { Text(text = level.title) },
+
+                                FilledTonalButton(
+                                    onClick = {
+                                        if (uiState.starredCount >= QuizGenerator.MIN_WORDS_FOR_QUIZ) {
+                                            onOpenStarredQuiz()
+                                        } else {
+                                            coroutineScope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    "Cần gắn sao ít nhất 4 từ để làm Quiz từ khó (hiện có ${uiState.starredCount}/4).",
+                                                )
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(50.dp),
+                                    shape = RoundedCornerShape(16.dp),
+                                    contentPadding = PaddingValues(
+                                        horizontal = if (isNarrow) 8.dp else 10.dp,
+                                        vertical = 8.dp,
+                                    ),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Headphones,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = " Quiz từ khó",
+                                        fontSize = 13.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
                         }
                     }
+                }
+            },
+        ) { innerPadding ->
+            when {
+                uiState.isLoading -> {
+                    LoadingState(modifier = Modifier.padding(innerPadding))
+                }
 
-                    if (uiState.items.isEmpty()) {
-                        EmptyDictionaryState(
-                            query = uiState.query,
-                            filter = uiState.filter,
-                            onClearQuery = onClearQuery,
-                            onSwitchToAll = {
-                                onFilterChange(DictionaryFilter.ALL)
-                                onLevelFilterChange(null)
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                                .padding(bottom = innerPadding.calculateBottomPadding()),
-                        )
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 4.dp,
-                                bottom = innerPadding.calculateBottomPadding() + 20.dp,
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            items(
-                                items = uiState.items,
-                                key = { "${it.levelId}_${it.word.id}" },
-                            ) { item ->
-                                DictionaryWordCard(
-                                    item = item,
-                                    showLevelBadge = uiState.showLevelFilters,
-                                    onToggleStarred = { onToggleStarred(item.word.id) },
-                                    onSpeakNormal = { onSpeakNormal(item.word.hanzi) },
-                                    onSpeakSlow = { onSpeakSlow(item.word.hanzi) },
+                uiState.errorMessage != null -> {
+                    MessageState(
+                        title = "Không thể tải từ điển",
+                        subtitle = uiState.errorMessage,
+                        actionLabel = "Quay lại",
+                        onAction = onBackClick,
+                        modifier = Modifier.padding(innerPadding),
+                    )
+                }
+
+                else -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = innerPadding.calculateTopPadding()),
+                    ) {
+                        AdaptiveContentContainer {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                TtsStatusBanner(ttsStatus = uiState.ttsStatus)
+
+                                OutlinedTextField(
+                                    value = uiState.query,
+                                    onValueChange = onQueryChange,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    placeholder = {
+                                        Text(text = "Tìm chữ Hán, pinyin, Hán Việt, nghĩa…")
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Search,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        if (uiState.query.isNotEmpty()) {
+                                            IconButton(onClick = onClearQuery) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Close,
+                                                    contentDescription = "Xóa từ khóa",
+                                                )
+                                            }
+                                        }
+                                    },
+                                    singleLine = true,
+                                    shape = RoundedCornerShape(16.dp),
                                 )
+
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    FilterChip(
+                                        selected = uiState.filter == DictionaryFilter.ALL,
+                                        onClick = { onFilterChange(DictionaryFilter.ALL) },
+                                        label = {
+                                            Text(
+                                                text = "Tất cả (${uiState.totalWordsCount})",
+                                                maxLines = 1,
+                                                softWrap = false,
+                                            )
+                                        },
+                                    )
+                                    FilterChip(
+                                        selected = uiState.filter == DictionaryFilter.STARRED_ONLY,
+                                        onClick = { onFilterChange(DictionaryFilter.STARRED_ONLY) },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = if (uiState.filter == DictionaryFilter.STARRED_ONLY) {
+                                                    Icons.Rounded.Star
+                                                } else {
+                                                    Icons.Rounded.StarOutline
+                                                },
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        },
+                                        label = {
+                                            Text(
+                                                text = if (isNarrow) {
+                                                    "Gắn sao (${uiState.starredCount})"
+                                                } else {
+                                                    "Từ đã gắn sao (${uiState.starredCount})"
+                                                },
+                                                maxLines = 1,
+                                                softWrap = false,
+                                            )
+                                        },
+                                    )
+                                }
+
+                                if (uiState.showLevelFilters) {
+                                    LazyRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        item(key = "level_all") {
+                                            FilterChip(
+                                                selected = uiState.selectedLevelFilterId == null,
+                                                onClick = { onLevelFilterChange(null) },
+                                                label = { Text(text = "Tất cả cấp độ") },
+                                            )
+                                        }
+                                        items(
+                                            items = uiState.availableLevels,
+                                            key = { it.id },
+                                        ) { level ->
+                                            FilterChip(
+                                                selected = uiState.selectedLevelFilterId == level.id,
+                                                onClick = { onLevelFilterChange(level.id) },
+                                                label = { Text(text = level.title) },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (uiState.items.isEmpty()) {
+                            AdaptiveContentContainer(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .padding(bottom = innerPadding.calculateBottomPadding()),
+                            ) {
+                                EmptyDictionaryState(
+                                    query = uiState.query,
+                                    filter = uiState.filter,
+                                    onClearQuery = onClearQuery,
+                                    onSwitchToAll = {
+                                        onFilterChange(DictionaryFilter.ALL)
+                                        onLevelFilterChange(null)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        } else {
+                            val gridContent: @Composable () -> Unit = {
+                                LazyVerticalGrid(
+                                    columns = GridCells.Fixed(gridColumns),
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentPadding = PaddingValues(
+                                        start = 16.dp,
+                                        end = 16.dp,
+                                        top = 4.dp,
+                                        bottom = innerPadding.calculateBottomPadding() + 20.dp,
+                                    ),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    gridItems(
+                                        items = uiState.items,
+                                        key = { "${it.levelId}_${it.word.id}" },
+                                    ) { item ->
+                                        DictionaryWordCard(
+                                            item = item,
+                                            showLevelBadge = uiState.showLevelFilters,
+                                            onToggleStarred = { onToggleStarred(item.word.id) },
+                                            onSpeakNormal = { onSpeakNormal(item.word.hanzi) },
+                                            onSpeakSlow = { onSpeakSlow(item.word.hanzi) },
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (layout == AppWindowLayout.MEDIUM) {
+                                AdaptiveContentContainer(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                ) {
+                                    gridContent()
+                                }
+                            } else {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                ) {
+                                    gridContent()
+                                }
                             }
                         }
                     }

@@ -182,6 +182,7 @@ class HomeViewModelTest {
             ),
             initialProgress = CourseProgress(
                 learnedVocabIds = setOf("l2_v1", "hsk2_l1_v1", "hsk2_l1_v2"),
+                starredVocabIds = setOf("l2_v2", "hsk2_l1_v3", "unknown_star"),
                 srsStates = mapOf(
                     "l2_v1" to SrsCardState("l2_v1", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 20_000L),
                     "hsk2_l1_v1" to SrsCardState("hsk2_l1_v1", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 19_999L),
@@ -197,6 +198,7 @@ class HomeViewModelTest {
         assertEquals(1, hsk1State.learnedVocabCount)
         assertEquals(4, hsk1State.totalVocabCount)
         assertEquals(2, hsk1State.dueSrsCount)
+        assertEquals(2, hsk1State.starredCount)
 
         viewModel.selectLevel("hsk2")
         advanceUntilIdle()
@@ -207,5 +209,6 @@ class HomeViewModelTest {
         assertEquals(4, hsk2State.totalVocabCount)
         assertEquals(listOf("hsk2_l01"), hsk2State.lessons.map { it.lessonId })
         assertEquals(2, hsk2State.dueSrsCount)
+        assertEquals(2, hsk2State.starredCount)
     }
 }
