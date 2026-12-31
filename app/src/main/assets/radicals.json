@@ -1,112 +1,1082 @@
 [
   {
     "id": "rad_01",
-    "radical": "亻",
-    "variant": "人",
+    "radical": "人",
+    "variant": "亻",
     "pinyin": "rén",
     "hanViet": "Nhân",
-    "nameVi": "Bộ Nhân đứng",
+    "nameVi": "Bộ Nhân (Nhân đứng)",
     "strokeCount": 2,
-    "meaningVi": "Người, liên quan đến con người",
-    "exampleChars": ["你", "他", "们", "什"]
+    "meaningVi": "Người, con người, hành động hoặc mối quan hệ của con người",
+    "exampleChars": [
+      "你",
+      "他",
+      "们",
+      "住",
+      "休",
+      "做"
+    ]
   },
   {
     "id": "rad_02",
+    "radical": "刀",
+    "variant": "刂",
+    "pinyin": "dāo",
+    "hanViet": "Đao",
+    "nameVi": "Bộ Đao (Đao đứng)",
+    "strokeCount": 2,
+    "meaningVi": "Con dao, cắt gọt, phân chia, sắc bén",
+    "exampleChars": [
+      "分",
+      "到",
+      "别",
+      "前",
+      "利",
+      "刻"
+    ]
+  },
+  {
+    "id": "rad_03",
+    "radical": "力",
+    "variant": null,
+    "pinyin": "lì",
+    "hanViet": "Lực",
+    "nameVi": "Bộ Lực",
+    "strokeCount": 2,
+    "meaningVi": "Sức lực, nỗ lực, công việc cần dùng sức",
+    "exampleChars": [
+      "动",
+      "加",
+      "办",
+      "助",
+      "功",
+      "男"
+    ]
+  },
+  {
+    "id": "rad_04",
+    "radical": "又",
+    "variant": null,
+    "pinyin": "yòu",
+    "hanViet": "Hựu",
+    "nameVi": "Bộ Hựu",
+    "strokeCount": 2,
+    "meaningVi": "Bàn tay phải, sự lặp lại, hành động bằng tay",
+    "exampleChars": [
+      "友",
+      "对",
+      "双",
+      "取",
+      "受",
+      "欢"
+    ]
+  },
+  {
+    "id": "rad_05",
+    "radical": "冫",
+    "variant": "冰",
+    "pinyin": "bīng",
+    "hanViet": "Băng",
+    "nameVi": "Bộ Băng (Hai chấm băng)",
+    "strokeCount": 2,
+    "meaningVi": "Băng giá, lạnh lẽo, đông kết, mát mẻ",
+    "exampleChars": [
+      "冷",
+      "冰",
+      "准",
+      "凉",
+      "净",
+      "冻"
+    ]
+  },
+  {
+    "id": "rad_06",
+    "radical": "阝",
+    "variant": "阜 / 邑",
+    "pinyin": "fù / yì",
+    "hanViet": "Phụ / Ấp",
+    "nameVi": "Bộ Phụ (trái) / Ấp (phải)",
+    "strokeCount": 2,
+    "meaningVi": "Đứng bên trái: gò đất, địa hình, nơi chốn; đứng bên phải: vùng đất, đô thị",
+    "exampleChars": [
+      "院",
+      "阳",
+      "阴",
+      "都",
+      "那",
+      "邮"
+    ]
+  },
+  {
+    "id": "rad_07",
+    "radical": "八",
+    "variant": "丷",
+    "pinyin": "bā",
+    "hanViet": "Bát",
+    "nameVi": "Bộ Bát",
+    "strokeCount": 2,
+    "meaningVi": "Số tám, chia tách, phân bổ, công bằng",
+    "exampleChars": [
+      "六",
+      "关",
+      "共",
+      "公",
+      "兴",
+      "分"
+    ]
+  },
+  {
+    "id": "rad_08",
     "radical": "口",
     "variant": null,
     "pinyin": "kǒu",
     "hanViet": "Khẩu",
     "nameVi": "Bộ Khẩu",
     "strokeCount": 3,
-    "meaningVi": "Miệng, lời nói, ăn uống",
-    "exampleChars": ["叫", "吃", "喝", "吗"]
+    "meaningVi": "Cái miệng, ăn uống, nói chuyện, âm thanh, từ ngữ khí",
+    "exampleChars": [
+      "吃",
+      "喝",
+      "叫",
+      "吗",
+      "呢",
+      "唱"
+    ]
   },
   {
-    "id": "rad_03",
+    "id": "rad_09",
+    "radical": "囗",
+    "variant": null,
+    "pinyin": "wéi",
+    "hanViet": "Vi",
+    "nameVi": "Bộ Vi",
+    "strokeCount": 3,
+    "meaningVi": "Bao quanh, vây kín, không gian có ranh giới",
+    "exampleChars": [
+      "国",
+      "回",
+      "园",
+      "图",
+      "因",
+      "四"
+    ]
+  },
+  {
+    "id": "rad_10",
+    "radical": "土",
+    "variant": null,
+    "pinyin": "tǔ",
+    "hanViet": "Thổ",
+    "nameVi": "Bộ Thổ",
+    "strokeCount": 3,
+    "meaningVi": "Đất đai, mặt đất, địa điểm, xây dựng",
+    "exampleChars": [
+      "地",
+      "在",
+      "坐",
+      "场",
+      "块",
+      "坏"
+    ]
+  },
+  {
+    "id": "rad_11",
+    "radical": "大",
+    "variant": null,
+    "pinyin": "dà",
+    "hanViet": "Đại",
+    "nameVi": "Bộ Đại",
+    "strokeCount": 3,
+    "meaningVi": "To lớn, rộng lớn, hình dáng người dang tay chân",
+    "exampleChars": [
+      "太",
+      "天",
+      "夫",
+      "头",
+      "奇",
+      "奖"
+    ]
+  },
+  {
+    "id": "rad_12",
     "radical": "女",
     "variant": null,
     "pinyin": "nǚ",
     "hanViet": "Nữ",
     "nameVi": "Bộ Nữ",
     "strokeCount": 3,
-    "meaningVi": "Phụ nữ, nữ giới, họ hàng bên mẹ",
-    "exampleChars": ["好", "妈", "姐", "她"]
+    "meaningVi": "Phụ nữ, phái nữ, người thân bên nữ, vẻ đẹp",
+    "exampleChars": [
+      "好",
+      "妈",
+      "姐",
+      "妹",
+      "她",
+      "奶"
+    ]
   },
   {
-    "id": "rad_04",
+    "id": "rad_13",
     "radical": "子",
     "variant": null,
     "pinyin": "zǐ",
     "hanViet": "Tử",
     "nameVi": "Bộ Tử",
     "strokeCount": 3,
-    "meaningVi": "Con cái, trẻ nhỏ",
-    "exampleChars": ["好", "学", "字", "孩"]
+    "meaningVi": "Con cái, trẻ nhỏ, sự sinh sôi và học tập",
+    "exampleChars": [
+      "学",
+      "字",
+      "孩",
+      "孙",
+      "季",
+      "孝"
+    ]
   },
   {
-    "id": "rad_05",
+    "id": "rad_14",
+    "radical": "宀",
+    "variant": null,
+    "pinyin": "mián",
+    "hanViet": "Miên",
+    "nameVi": "Bộ Miên (Mái nhà)",
+    "strokeCount": 3,
+    "meaningVi": "Mái nhà, gia đình, phòng ốc, sự yên ổn",
+    "exampleChars": [
+      "家",
+      "客",
+      "室",
+      "安",
+      "完",
+      "定"
+    ]
+  },
+  {
+    "id": "rad_15",
+    "radical": "小",
+    "variant": "⺌",
+    "pinyin": "xiǎo",
+    "hanViet": "Tiểu",
+    "nameVi": "Bộ Tiểu",
+    "strokeCount": 3,
+    "meaningVi": "Nhỏ bé, ít ỏi, tinh tế",
+    "exampleChars": [
+      "少",
+      "常",
+      "当",
+      "光",
+      "尖",
+      "尘"
+    ]
+  },
+  {
+    "id": "rad_16",
+    "radical": "山",
+    "variant": null,
+    "pinyin": "shān",
+    "hanViet": "Sơn",
+    "nameVi": "Bộ Sơn",
+    "strokeCount": 3,
+    "meaningVi": "Núi non, đồi dốc, hòn đảo, địa hình cao",
+    "exampleChars": [
+      "岁",
+      "岛",
+      "岸",
+      "峰",
+      "岗",
+      "岳"
+    ]
+  },
+  {
+    "id": "rad_17",
+    "radical": "广",
+    "variant": null,
+    "pinyin": "guǎng",
+    "hanViet": "Nghiễm",
+    "nameVi": "Bộ Nghiễm",
+    "strokeCount": 3,
+    "meaningVi": "Mái nhà rộng, cửa hàng, tòa nhà, công trình",
+    "exampleChars": [
+      "店",
+      "床",
+      "座",
+      "庭",
+      "底",
+      "度"
+    ]
+  },
+  {
+    "id": "rad_18",
+    "radical": "彳",
+    "variant": null,
+    "pinyin": "chì",
+    "hanViet": "Xích",
+    "nameVi": "Bộ Xích (Nhân kép)",
+    "strokeCount": 3,
+    "meaningVi": "Bước chân trái, đi lại, đường phố, hành vi",
+    "exampleChars": [
+      "很",
+      "行",
+      "得",
+      "往",
+      "律",
+      "街"
+    ]
+  },
+  {
+    "id": "rad_19",
+    "radical": "艹",
+    "variant": "艸",
+    "pinyin": "cǎo",
+    "hanViet": "Thảo",
+    "nameVi": "Bộ Thảo đầu",
+    "strokeCount": 3,
+    "meaningVi": "Cỏ cây, hoa lá, rau củ, trà và thực vật",
+    "exampleChars": [
+      "茶",
+      "菜",
+      "花",
+      "苹",
+      "药",
+      "草"
+    ]
+  },
+  {
+    "id": "rad_20",
+    "radical": "辶",
+    "variant": "辵",
+    "pinyin": "chuò",
+    "hanViet": "Sước",
+    "nameVi": "Bộ Quai xước",
+    "strokeCount": 3,
+    "meaningVi": "Bước đi, di chuyển, khoảng cách, con đường",
+    "exampleChars": [
+      "这",
+      "进",
+      "近",
+      "远",
+      "还",
+      "道"
+    ]
+  },
+  {
+    "id": "rad_21",
+    "radical": "纟",
+    "variant": "糸",
+    "pinyin": "sī / mì",
+    "hanViet": "Mịch",
+    "nameVi": "Bộ Mịch (Sợi tơ)",
+    "strokeCount": 3,
+    "meaningVi": "Sợi tơ, dây buộc, vải vóc, màu sắc, sự kết nối",
+    "exampleChars": [
+      "给",
+      "红",
+      "绿",
+      "纸",
+      "经",
+      "练"
+    ]
+  },
+  {
+    "id": "rad_22",
+    "radical": "门",
+    "variant": null,
+    "pinyin": "mén",
+    "hanViet": "Môn",
+    "nameVi": "Bộ Môn",
+    "strokeCount": 3,
+    "meaningVi": "Cánh cửa, cổng, khoảng không gian bên trong",
+    "exampleChars": [
+      "问",
+      "间",
+      "闻",
+      "闹",
+      "闭",
+      "闪"
+    ]
+  },
+  {
+    "id": "rad_23",
+    "radical": "马",
+    "variant": null,
+    "pinyin": "mǎ",
+    "hanViet": "Mã",
+    "nameVi": "Bộ Mã",
+    "strokeCount": 3,
+    "meaningVi": "Con ngựa, cưỡi ngựa, di chuyển nhanh (thường làm phần biểu âm)",
+    "exampleChars": [
+      "妈",
+      "吗",
+      "骑",
+      "驾",
+      "验",
+      "骗"
+    ]
+  },
+  {
+    "id": "rad_24",
+    "radical": "寸",
+    "variant": null,
+    "pinyin": "cùn",
+    "hanViet": "Thốn",
+    "nameVi": "Bộ Thốn",
+    "strokeCount": 3,
+    "meaningVi": "Tấc (đơn vị đo), bàn tay, phép tắc, thời gian",
+    "exampleChars": [
+      "对",
+      "时",
+      "导",
+      "封",
+      "寻",
+      "将"
+    ]
+  },
+  {
+    "id": "rad_25",
+    "radical": "尸",
+    "variant": null,
+    "pinyin": "shī",
+    "hanViet": "Thi",
+    "nameVi": "Bộ Thi",
+    "strokeCount": 3,
+    "meaningVi": "Thân người, mái nhà, tầng lầu, nơi cư trú",
+    "exampleChars": [
+      "居",
+      "屋",
+      "层",
+      "展",
+      "尾",
+      "局"
+    ]
+  },
+  {
+    "id": "rad_26",
+    "radical": "巾",
+    "variant": null,
+    "pinyin": "jīn",
+    "hanViet": "Cân",
+    "nameVi": "Bộ Cân",
+    "strokeCount": 3,
+    "meaningVi": "Khăn vải, rèm, đồ dệt may, chợ búa",
+    "exampleChars": [
+      "师",
+      "市",
+      "帮",
+      "带",
+      "布",
+      "帽"
+    ]
+  },
+  {
+    "id": "rad_27",
     "radical": "心",
     "variant": "忄",
     "pinyin": "xīn",
     "hanViet": "Tâm",
-    "nameVi": "Bộ Tâm",
+    "nameVi": "Bộ Tâm (Tâm nằm / Tâm đứng)",
     "strokeCount": 4,
-    "meaningVi": "Trái tim, tâm trạng, cảm xúc",
-    "exampleChars": ["想", "忙", "快", "您"]
+    "meaningVi": "Trái tim, tâm trạng, cảm xúc, suy nghĩ, tính cách",
+    "exampleChars": [
+      "想",
+      "您",
+      "忘",
+      "忙",
+      "快",
+      "慢"
+    ]
   },
   {
-    "id": "rad_06",
+    "id": "rad_28",
     "radical": "手",
     "variant": "扌",
     "pinyin": "shǒu",
     "hanViet": "Thủ",
-    "nameVi": "Bộ Thủ",
+    "nameVi": "Bộ Thủ (Tài gẩy)",
     "strokeCount": 4,
-    "meaningVi": "Bàn tay, động tác dùng tay",
-    "exampleChars": ["打", "找", "把", "看"]
+    "meaningVi": "Bàn tay, cầm nắm, đánh, tìm kiếm và thao tác bằng tay",
+    "exampleChars": [
+      "打",
+      "找",
+      "拿",
+      "把",
+      "报",
+      "拉"
+    ]
   },
   {
-    "id": "rad_07",
+    "id": "rad_29",
+    "radical": "水",
+    "variant": "氵",
+    "pinyin": "shuǐ",
+    "hanViet": "Thủy",
+    "nameVi": "Bộ Thủy (Ba chấm thủy)",
+    "strokeCount": 4,
+    "meaningVi": "Nước, chất lỏng, sông biển, rửa sạch, giải khát",
+    "exampleChars": [
+      "洗",
+      "渴",
+      "没",
+      "汉",
+      "汽",
+      "游"
+    ]
+  },
+  {
+    "id": "rad_30",
+    "radical": "火",
+    "variant": "灬",
+    "pinyin": "huǒ",
+    "hanViet": "Hỏa",
+    "nameVi": "Bộ Hỏa (Bốn chấm hỏa)",
+    "strokeCount": 4,
+    "meaningVi": "Ngọn lửa, sức nóng, nấu nướng, ánh sáng",
+    "exampleChars": [
+      "热",
+      "点",
+      "灯",
+      "烧",
+      "照",
+      "炒"
+    ]
+  },
+  {
+    "id": "rad_31",
+    "radical": "犬",
+    "variant": "犭",
+    "pinyin": "quǎn",
+    "hanViet": "Khuyển",
+    "nameVi": "Bộ Khuyển",
+    "strokeCount": 4,
+    "meaningVi": "Con chó, loài thú, động vật bốn chân",
+    "exampleChars": [
+      "狗",
+      "猫",
+      "猪",
+      "猴",
+      "独",
+      "猜"
+    ]
+  },
+  {
+    "id": "rad_32",
     "radical": "日",
     "variant": null,
     "pinyin": "rì",
     "hanViet": "Nhật",
     "nameVi": "Bộ Nhật",
     "strokeCount": 4,
-    "meaningVi": "Mặt trời, ngày, thời gian",
-    "exampleChars": ["明", "时", "早", "星"]
+    "meaningVi": "Mặt trời, ánh sáng, ngày tháng, thời gian",
+    "exampleChars": [
+      "明",
+      "早",
+      "晚",
+      "时",
+      "星",
+      "晴"
+    ]
   },
   {
-    "id": "rad_08",
+    "id": "rad_33",
     "radical": "月",
     "variant": null,
     "pinyin": "yuè",
-    "hanViet": "Nguyệt",
-    "nameVi": "Bộ Nguyệt",
+    "hanViet": "Nguyệt / Nhục",
+    "nameVi": "Bộ Nguyệt (hoặc bộ Nhục)",
     "strokeCount": 4,
-    "meaningVi": "Mặt trăng, tháng; hoặc biến thể bộ Nhục (cơ thể)",
-    "exampleChars": ["明", "朋", "期", "服"]
+    "meaningVi": "Mặt trăng, tháng; khi đứng bên trái thường chỉ bộ phận cơ thể",
+    "exampleChars": [
+      "明",
+      "朋",
+      "期",
+      "服",
+      "脸",
+      "脚"
+    ]
   },
   {
-    "id": "rad_09",
+    "id": "rad_34",
     "radical": "木",
     "variant": null,
     "pinyin": "mù",
     "hanViet": "Mộc",
     "nameVi": "Bộ Mộc",
     "strokeCount": 4,
-    "meaningVi": "Cây cối, đồ làm bằng gỗ",
-    "exampleChars": ["本", "桌", "椅", "杯"]
+    "meaningVi": "Cây cối, gỗ, đồ nội thất và vật dụng làm từ gỗ",
+    "exampleChars": [
+      "本",
+      "桌",
+      "椅",
+      "校",
+      "树",
+      "杯"
+    ]
   },
   {
-    "id": "rad_10",
-    "radical": "水",
-    "variant": "氵",
-    "pinyin": "shuǐ",
-    "hanViet": "Thủy",
-    "nameVi": "Bộ Thủy",
+    "id": "rad_35",
+    "radical": "王",
+    "variant": "玉",
+    "pinyin": "wáng / yù",
+    "hanViet": "Vương / Ngọc",
+    "nameVi": "Bộ Vương (Ngọc)",
     "strokeCount": 4,
-    "meaningVi": "Nước, chất lỏng, sông hồ",
-    "exampleChars": ["汉", "没", "洗", "海"]
+    "meaningVi": "Vua chúa; khi đứng bên trái mang nghĩa ngọc quý, viên tròn",
+    "exampleChars": [
+      "玩",
+      "现",
+      "班",
+      "球",
+      "理",
+      "环"
+    ]
+  },
+  {
+    "id": "rad_36",
+    "radical": "贝",
+    "variant": null,
+    "pinyin": "bèi",
+    "hanViet": "Bối",
+    "nameVi": "Bộ Bối",
+    "strokeCount": 4,
+    "meaningVi": "Vỏ sò cổ dùng làm tiền tệ, mua bán, giá trị, tài sản",
+    "exampleChars": [
+      "贵",
+      "买",
+      "卖",
+      "货",
+      "费",
+      "财"
+    ]
+  },
+  {
+    "id": "rad_37",
+    "radical": "车",
+    "variant": null,
+    "pinyin": "chē",
+    "hanViet": "Xa",
+    "nameVi": "Bộ Xa",
+    "strokeCount": 4,
+    "meaningVi": "Xe cộ, bánh xe, vận chuyển, xoay chuyển",
+    "exampleChars": [
+      "较",
+      "轻",
+      "软",
+      "辆",
+      "转",
+      "输"
+    ]
+  },
+  {
+    "id": "rad_38",
+    "radical": "见",
+    "variant": null,
+    "pinyin": "jiàn",
+    "hanViet": "Kiến",
+    "nameVi": "Bộ Kiến",
+    "strokeCount": 4,
+    "meaningVi": "Nhìn thấy, gặp mặt, quan sát, nhận thức",
+    "exampleChars": [
+      "觉",
+      "观",
+      "视",
+      "现",
+      "规",
+      "览"
+    ]
+  },
+  {
+    "id": "rad_39",
+    "radical": "牛",
+    "variant": "牜",
+    "pinyin": "niú",
+    "hanViet": "Ngưu",
+    "nameVi": "Bộ Ngưu",
+    "strokeCount": 4,
+    "meaningVi": "Con trâu, con bò, gia súc, sự vật nói chung",
+    "exampleChars": [
+      "物",
+      "特",
+      "牧",
+      "牵",
+      "牺",
+      "牲"
+    ]
+  },
+  {
+    "id": "rad_40",
+    "radical": "目",
+    "variant": null,
+    "pinyin": "mù",
+    "hanViet": "Mục",
+    "nameVi": "Bộ Mục",
+    "strokeCount": 5,
+    "meaningVi": "Đôi mắt, nhìn ngắm, giấc ngủ, ánh mắt",
+    "exampleChars": [
+      "看",
+      "睡",
+      "眼",
+      "睛",
+      "相",
+      "省"
+    ]
+  },
+  {
+    "id": "rad_41",
+    "radical": "石",
+    "variant": null,
+    "pinyin": "shí",
+    "hanViet": "Thạch",
+    "nameVi": "Bộ Thạch",
+    "strokeCount": 5,
+    "meaningVi": "Hòn đá, cứng rắn, mài giũa, đồ gốm sứ",
+    "exampleChars": [
+      "碗",
+      "破",
+      "硬",
+      "研",
+      "码",
+      "确"
+    ]
+  },
+  {
+    "id": "rad_42",
+    "radical": "田",
+    "variant": null,
+    "pinyin": "tián",
+    "hanViet": "Điền",
+    "nameVi": "Bộ Điền",
+    "strokeCount": 5,
+    "meaningVi": "Ruộng đồng, đất canh tác, ô vuông phân khu",
+    "exampleChars": [
+      "男",
+      "电",
+      "画",
+      "思",
+      "留",
+      "界"
+    ]
+  },
+  {
+    "id": "rad_43",
+    "radical": "禾",
+    "variant": null,
+    "pinyin": "hé",
+    "hanViet": "Hòa",
+    "nameVi": "Bộ Hòa",
+    "strokeCount": 5,
+    "meaningVi": "Cây lúa, ngũ cốc, mùa màng, phân loại",
+    "exampleChars": [
+      "和",
+      "秋",
+      "种",
+      "科",
+      "程",
+      "租"
+    ]
+  },
+  {
+    "id": "rad_44",
+    "radical": "白",
+    "variant": null,
+    "pinyin": "bái",
+    "hanViet": "Bạch",
+    "nameVi": "Bộ Bạch",
+    "strokeCount": 5,
+    "meaningVi": "Màu trắng, sáng rõ, tinh khiết",
+    "exampleChars": [
+      "的",
+      "百",
+      "皇",
+      "泉",
+      "拍",
+      "怕"
+    ]
+  },
+  {
+    "id": "rad_45",
+    "radical": "疒",
+    "variant": null,
+    "pinyin": "nè",
+    "hanViet": "Nạch",
+    "nameVi": "Bộ Nạch (Bệnh)",
+    "strokeCount": 5,
+    "meaningVi": "Bệnh tật, ốm đau, triệu chứng cơ thể",
+    "exampleChars": [
+      "病",
+      "疼",
+      "痛",
+      "瘦",
+      "症",
+      "疗"
+    ]
+  },
+  {
+    "id": "rad_46",
+    "radical": "示",
+    "variant": "礻",
+    "pinyin": "shì",
+    "hanViet": "Thị",
+    "nameVi": "Bộ Thị",
+    "strokeCount": 5,
+    "meaningVi": "Tế lễ, chúc phúc, thần linh, lễ nghi, biểu thị",
+    "exampleChars": [
+      "祝",
+      "福",
+      "礼",
+      "神",
+      "社",
+      "视"
+    ]
+  },
+  {
+    "id": "rad_47",
+    "radical": "鸟",
+    "variant": null,
+    "pinyin": "niǎo",
+    "hanViet": "Điểu",
+    "nameVi": "Bộ Điểu",
+    "strokeCount": 5,
+    "meaningVi": "Chim chóc, gia cầm, loài có cánh",
+    "exampleChars": [
+      "鸡",
+      "鸭",
+      "鹅",
+      "鸽",
+      "鸣",
+      "鹏"
+    ]
+  },
+  {
+    "id": "rad_48",
+    "radical": "竹",
+    "variant": "⺮",
+    "pinyin": "zhú",
+    "hanViet": "Trúc",
+    "nameVi": "Bộ Trúc",
+    "strokeCount": 6,
+    "meaningVi": "Cây tre, trúc, đồ đan bằng tre và thẻ tre ghi chép xưa",
+    "exampleChars": [
+      "笑",
+      "第",
+      "等",
+      "笔",
+      "答",
+      "算"
+    ]
+  },
+  {
+    "id": "rad_49",
+    "radical": "米",
+    "variant": null,
+    "pinyin": "mǐ",
+    "hanViet": "Mễ",
+    "nameVi": "Bộ Mễ",
+    "strokeCount": 6,
+    "meaningVi": "Hạt gạo, lương thực, bột, bánh kẹo",
+    "exampleChars": [
+      "粉",
+      "糕",
+      "糖",
+      "精",
+      "类",
+      "料"
+    ]
+  },
+  {
+    "id": "rad_50",
+    "radical": "耳",
+    "variant": null,
+    "pinyin": "ěr",
+    "hanViet": "Nhĩ",
+    "nameVi": "Bộ Nhĩ",
+    "strokeCount": 6,
+    "meaningVi": "Đôi tai, nghe ngóng, âm thanh, trò chuyện",
+    "exampleChars": [
+      "闻",
+      "聊",
+      "聪",
+      "联",
+      "职",
+      "聚"
+    ]
+  },
+  {
+    "id": "rad_51",
+    "radical": "衣",
+    "variant": "衤",
+    "pinyin": "yī",
+    "hanViet": "Y",
+    "nameVi": "Bộ Y",
+    "strokeCount": 6,
+    "meaningVi": "Quần áo, trang phục, vải vóc, che phủ",
+    "exampleChars": [
+      "衬",
+      "衫",
+      "裤",
+      "裙",
+      "补",
+      "被"
+    ]
+  },
+  {
+    "id": "rad_52",
+    "radical": "虫",
+    "variant": null,
+    "pinyin": "chóng",
+    "hanViet": "Trùng",
+    "nameVi": "Bộ Trùng",
+    "strokeCount": 6,
+    "meaningVi": "Côn trùng, sâu bọ, loài bò sát, trứng",
+    "exampleChars": [
+      "蛋",
+      "虾",
+      "蛇",
+      "蜜",
+      "蜂",
+      "蚊"
+    ]
+  },
+  {
+    "id": "rad_53",
+    "radical": "页",
+    "variant": null,
+    "pinyin": "yè",
+    "hanViet": "Hiệt",
+    "nameVi": "Bộ Hiệt",
+    "strokeCount": 6,
+    "meaningVi": "Cái đầu, khuôn mặt, trang giấy, đề mục",
+    "exampleChars": [
+      "题",
+      "颜",
+      "顺",
+      "预",
+      "领",
+      "烦"
+    ]
+  },
+  {
+    "id": "rad_54",
+    "radical": "言",
+    "variant": "讠",
+    "pinyin": "yán",
+    "hanViet": "Ngôn",
+    "nameVi": "Bộ Ngôn",
+    "strokeCount": 7,
+    "meaningVi": "Lời nói, ngôn ngữ, trò chuyện, đọc và giải thích",
+    "exampleChars": [
+      "说",
+      "话",
+      "请",
+      "谢",
+      "认",
+      "读"
+    ]
+  },
+  {
+    "id": "rad_55",
+    "radical": "足",
+    "variant": "⻊",
+    "pinyin": "zú",
+    "hanViet": "Túc",
+    "nameVi": "Bộ Túc",
+    "strokeCount": 7,
+    "meaningVi": "Bàn chân, chạy nhảy, đá, đi theo, con đường",
+    "exampleChars": [
+      "路",
+      "跑",
+      "跳",
+      "踢",
+      "跟",
+      "跨"
+    ]
+  },
+  {
+    "id": "rad_56",
+    "radical": "走",
+    "variant": null,
+    "pinyin": "zǒu",
+    "hanViet": "Tẩu",
+    "nameVi": "Bộ Tẩu",
+    "strokeCount": 7,
+    "meaningVi": "Đi nhanh, bước đi, vượt qua, đuổi theo",
+    "exampleChars": [
+      "起",
+      "超",
+      "越",
+      "赶",
+      "趣",
+      "赵"
+    ]
+  },
+  {
+    "id": "rad_57",
+    "radical": "金",
+    "variant": "钅",
+    "pinyin": "jīn",
+    "hanViet": "Kim",
+    "nameVi": "Bộ Kim",
+    "strokeCount": 8,
+    "meaningVi": "Kim loại, vàng bạc, tiền tệ, dụng cụ kim loại",
+    "exampleChars": [
+      "钱",
+      "错",
+      "钟",
+      "银",
+      "铁",
+      "镜"
+    ]
+  },
+  {
+    "id": "rad_58",
+    "radical": "雨",
+    "variant": null,
+    "pinyin": "yǔ",
+    "hanViet": "Vũ",
+    "nameVi": "Bộ Vũ",
+    "strokeCount": 8,
+    "meaningVi": "Mưa, tuyết, mây mù, sấm sét và hiện tượng thời tiết",
+    "exampleChars": [
+      "雪",
+      "零",
+      "雷",
+      "雾",
+      "露",
+      "需"
+    ]
+  },
+  {
+    "id": "rad_59",
+    "radical": "鱼",
+    "variant": null,
+    "pinyin": "yú",
+    "hanViet": "Ngư",
+    "nameVi": "Bộ Ngư",
+    "strokeCount": 8,
+    "meaningVi": "Con cá, thủy sản, hải sản, vị tươi ngon",
+    "exampleChars": [
+      "鲜",
+      "鲤",
+      "鲸",
+      "鳄",
+      "鲁",
+      "鲍"
+    ]
+  },
+  {
+    "id": "rad_60",
+    "radical": "食",
+    "variant": "饣",
+    "pinyin": "shí",
+    "hanViet": "Thực",
+    "nameVi": "Bộ Thực",
+    "strokeCount": 9,
+    "meaningVi": "Đồ ăn, ăn uống, bữa cơm, cảm giác đói no",
+    "exampleChars": [
+      "饭",
+      "饿",
+      "饮",
+      "饺",
+      "馆",
+      "饱"
+    ]
   }
 ]
