@@ -141,10 +141,12 @@ class FlashcardViewModel(
     }
 
     private suspend fun loadStarredDeck() {
-        val course = courseRepository.getCourseData()
-        allCourseWords = course.lessons
-            .sortedBy { it.lessonNumber }
-            .flatMap { it.vocabularies }
+        val courses = courseRepository.getAllAvailableCourses()
+        allCourseWords = courses.flatMap { course ->
+            course.lessons
+                .sortedBy { it.lessonNumber }
+                .flatMap { it.vocabularies }
+        }
         allCourseVocabIds = allCourseWords.map { it.id }.toSet()
         againCountByVocabId.clear()
 
@@ -183,10 +185,12 @@ class FlashcardViewModel(
     }
 
     private suspend fun loadDueDeck() {
-        val course = courseRepository.getCourseData()
-        allCourseWords = course.lessons
-            .sortedBy { it.lessonNumber }
-            .flatMap { it.vocabularies }
+        val courses = courseRepository.getAllAvailableCourses()
+        allCourseWords = courses.flatMap { course ->
+            course.lessons
+                .sortedBy { it.lessonNumber }
+                .flatMap { it.vocabularies }
+        }
         allCourseVocabIds = allCourseWords.map { it.id }.toSet()
         againCountByVocabId.clear()
 

@@ -48,6 +48,7 @@ class DictionaryViewModelTest {
         assertEquals("我叫李文", state.items[0].lessonTitleHanzi)
         assertTrue(state.items[3].isStarred)
         assertEquals(TtsStatus.READY, state.ttsStatus)
+        assertFalse(state.showLevelFilters)
     }
 
     @Test
@@ -105,6 +106,49 @@ class DictionaryViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.items.isEmpty())
         assertEquals(1, viewModel.uiState.value.starredCount)
+    }
+
+    @Test
+    fun multiLevelDictionaryShowsLevelFiltersAndCombinesLevelStarredAndSearch() = runTest {
+        val repository = FakeCourseRepository(
+            coursesByLevelId = mapOf(
+                "hsk1" to TestCourseFixtures.sampleCourse,
+                "hsk2" to TestCourseFixtures.sampleHsk2Course,
+            ),
+            initialProgress = CourseProgress(
+                starredVocabIds = setOf("l2_v1", "hsk2_l1_v1"),
+            ),
+        )
+        val viewModel = DictionaryViewModel(repository, FakeTtsSpeaker())
+        advanceUntilIdle()
+
+        val initial = viewModel.uiState.value
+        assertTrue(initial.showLevelFilters)
+        assertEquals(listOf("hsk1", "hsk2"), initial.availableLevels.map { it.id })
+        assertEquals(8, initial.totalWordsCount)
+        assertEquals(2, initial.starredCount)
+        assertEquals("HSK 1", initial.items.first { it.word.id == "l2_v1" }.levelTitle)
+        assertEquals("HSK 2", initial.items.first { it.word.id == "hsk2_l1_v1" }.levelTitle)
+
+        viewModel.onLevelFilterChange("hsk2")
+        advanceUntilIdle()
+        assertEquals(4, viewModel.uiState.value.items.size)
+        assertTrue(viewModel.uiState.value.items.all { it.levelId == "hsk2" })
+        // Global starred count remains intact across levels.
+        assertEquals(2, viewModel.uiState.value.starredCount)
+
+        viewModel.onFilterChange(DictionaryFilter.STARRED_ONLY)
+        advanceUntilIdle()
+        assertEquals(listOf("hsk2_l1_v1"), viewModel.uiState.value.items.map { it.word.id })
+
+        viewModel.onQueryChange("du lich")
+        advanceUntilIdle()
+        assertEquals(listOf("hsk2_l1_v1"), viewModel.uiState.value.items.map { it.word.id })
+
+        viewModel.onLevelFilterChange(null)
+        viewModel.clearQuery()
+        advanceUntilIdle()
+        assertEquals(listOf("l2_v1", "hsk2_l1_v1"), viewModel.uiState.value.items.map { it.word.id })
     }
 
     @Test

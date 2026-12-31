@@ -1,5 +1,8 @@
 package com.hskflashcard.ui.home
 
+import com.hskflashcard.data.model.CourseLevelCatalog
+import com.hskflashcard.data.model.CourseLevelInfo
+
 data class LessonProgressItem(
     val lessonId: String,
     val lessonNumber: Int,
@@ -28,6 +31,10 @@ data class LessonProgressItem(
 
 data class HomeUiState(
     val isLoading: Boolean = true,
+    val levels: List<CourseLevelInfo> = emptyList(),
+    val selectedLevelId: String = CourseLevelCatalog.DEFAULT_LEVEL_ID,
+    val selectedLevelInfo: CourseLevelInfo? = null,
+    val isSelectedLevelAvailable: Boolean = true,
     val courseLevel: String = "",
     val courseVersion: String = "",
     val learnedVocabCount: Int = 0,

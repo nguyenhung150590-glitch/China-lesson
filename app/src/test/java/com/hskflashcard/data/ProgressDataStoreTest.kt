@@ -287,4 +287,27 @@ class ProgressDataStoreTest {
 
         assertEquals(CourseProgress(), storage.progress.first())
     }
+
+    @Test
+    fun selectedLevelIdPersistsValidValuesIgnoresInvalidAndSurvivesReset() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { tempFolder.newFile("progress_level.preferences_pb") },
+        )
+        val storage = ProgressDataStore(dataStore)
+
+        assertEquals("hsk1", storage.selectedLevelId.first())
+
+        storage.setSelectedLevelId("hsk2")
+        assertEquals("hsk2", storage.selectedLevelId.first())
+
+        storage.setSelectedLevelId("hsk99")
+        assertEquals("hsk2", storage.selectedLevelId.first())
+
+        storage.markVocabLearned("l2_v1")
+        storage.resetProgress()
+
+        assertEquals(CourseProgress(), storage.progress.first())
+        assertEquals("hsk2", storage.selectedLevelId.first())
+    }
 }

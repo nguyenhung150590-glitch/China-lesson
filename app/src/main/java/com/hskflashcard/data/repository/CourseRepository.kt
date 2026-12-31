@@ -4,6 +4,8 @@ import com.hskflashcard.data.backup.BackupRestoreMode
 import com.hskflashcard.data.local.CourseDataSource
 import com.hskflashcard.data.local.ProgressStorage
 import com.hskflashcard.data.model.CourseData
+import com.hskflashcard.data.model.CourseLevelCatalog
+import com.hskflashcard.data.model.CourseLevelInfo
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.Lesson
 import com.hskflashcard.data.model.SrsRating
@@ -12,9 +14,19 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 interface CourseRepository {
-    suspend fun getCourseData(): CourseData
+    val selectedLevelId: Flow<String>
+
+    suspend fun setSelectedLevelId(levelId: String)
+
+    suspend fun getCourseLevels(): List<CourseLevelInfo>
+
+    suspend fun getCourse(levelId: String): CourseData?
+
+    suspend fun getAllAvailableCourses(): List<CourseData>
 
     suspend fun getLessonById(lessonId: String): Lesson?
+
+    suspend fun getCourseContainingLesson(lessonId: String): CourseData?
 
     val progress: Flow<CourseProgress>
 
@@ -43,21 +55,58 @@ class DefaultCourseRepository(
 ) : CourseRepository {
 
     private val cacheMutex = Mutex()
+    private var cachedAssetFiles: Set<String>? = null
+    private val cachedCourses = mutableMapOf<String, CourseData>()
 
-    @Volatile
-    private var cachedCourseData: CourseData? = null
+    override val selectedLevelId: Flow<String>
+        get() = progressStorage.selectedLevelId
 
-    override suspend fun getCourseData(): CourseData {
-        cachedCourseData?.let { return it }
+    override suspend fun setSelectedLevelId(levelId: String) {
+        progressStorage.setSelectedLevelId(levelId)
+    }
+
+    private suspend fun getAvailableAssetFilesLocked(): Set<String> =
+        cachedAssetFiles ?: courseDataSource.listAvailableAssetFiles().also { files ->
+            cachedAssetFiles = files
+        }
+
+    override suspend fun getCourseLevels(): List<CourseLevelInfo> {
+        val availableFiles = cacheMutex.withLock {
+            getAvailableAssetFilesLocked()
+        }
+        return CourseLevelCatalog.supportedLevels.map { level ->
+            level.copy(isAvailable = level.fileName in availableFiles)
+        }
+    }
+
+    override suspend fun getCourse(levelId: String): CourseData? {
+        val levelInfo = CourseLevelCatalog.findById(levelId) ?: return null
         return cacheMutex.withLock {
-            cachedCourseData ?: courseDataSource.loadCourse().also { data ->
-                cachedCourseData = data
+            cachedCourses[levelInfo.id]?.let { return@withLock it }
+            val availableFiles = getAvailableAssetFilesLocked()
+            if (levelInfo.fileName !in availableFiles) return@withLock null
+            courseDataSource.loadCourse(levelInfo.fileName)?.also { loaded ->
+                cachedCourses[levelInfo.id] = loaded
             }
         }
     }
 
-    override suspend fun getLessonById(lessonId: String): Lesson? =
-        getCourseData().lessons.firstOrNull { it.id == lessonId }
+    override suspend fun getAllAvailableCourses(): List<CourseData> =
+        CourseLevelCatalog.supportedLevels.mapNotNull { level ->
+            getCourse(level.id)
+        }
+
+    override suspend fun getLessonById(lessonId: String): Lesson? {
+        for (course in getAllAvailableCourses()) {
+            course.lessons.firstOrNull { it.id == lessonId }?.let { return it }
+        }
+        return null
+    }
+
+    override suspend fun getCourseContainingLesson(lessonId: String): CourseData? =
+        getAllAvailableCourses().firstOrNull { course ->
+            course.lessons.any { it.id == lessonId }
+        }
 
     override val progress: Flow<CourseProgress>
         get() = progressStorage.progress

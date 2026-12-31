@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.hskflashcard.data.backup.BackupManager
 import com.hskflashcard.data.backup.BackupRestoreMode
+import com.hskflashcard.data.model.CourseLevelCatalog
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.SrsCardState
 import com.hskflashcard.data.model.SrsRating
@@ -29,6 +30,10 @@ val Context.progressPreferencesDataStore: DataStore<Preferences> by preferencesD
 )
 
 interface ProgressStorage {
+    val selectedLevelId: Flow<String>
+
+    suspend fun setSelectedLevelId(levelId: String)
+
     val progress: Flow<CourseProgress>
 
     suspend fun markVocabLearned(vocabId: String)
@@ -54,6 +59,27 @@ class ProgressDataStore(
     private val dataStore: DataStore<Preferences>,
     private val todayEpochDayProvider: () -> Long = { LocalDate.now().toEpochDay() },
 ) : ProgressStorage {
+
+    override val selectedLevelId: Flow<String> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            preferences[SELECTED_LEVEL_ID_KEY]
+                ?.takeIf { CourseLevelCatalog.findById(it) != null }
+                ?: CourseLevelCatalog.DEFAULT_LEVEL_ID
+        }
+
+    override suspend fun setSelectedLevelId(levelId: String) {
+        if (CourseLevelCatalog.findById(levelId) == null) return
+        dataStore.edit { preferences ->
+            preferences[SELECTED_LEVEL_ID_KEY] = levelId
+        }
+    }
 
     override val progress: Flow<CourseProgress> = dataStore.data
         .catch { exception ->
@@ -246,6 +272,7 @@ class ProgressDataStore(
         val QUIZ_BEST_SCORES_JSON_KEY = stringPreferencesKey("quiz_best_scores_json")
         val SRS_STATES_JSON_KEY = stringPreferencesKey("srs_states_json")
         val STUDY_STREAK_JSON_KEY = stringPreferencesKey("study_streak_json")
+        val SELECTED_LEVEL_ID_KEY = stringPreferencesKey("selected_level_id")
 
         private val progressJson = Json {
             ignoreUnknownKeys = true

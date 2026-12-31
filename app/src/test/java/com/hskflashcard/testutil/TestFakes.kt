@@ -5,6 +5,8 @@ import com.hskflashcard.audio.TtsStatus
 import com.hskflashcard.data.backup.BackupManager
 import com.hskflashcard.data.backup.BackupRestoreMode
 import com.hskflashcard.data.model.CourseData
+import com.hskflashcard.data.model.CourseLevelCatalog
+import com.hskflashcard.data.model.CourseLevelInfo
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.GrammarExample
 import com.hskflashcard.data.model.GrammarMistake
@@ -24,13 +26,28 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 class FakeCourseRepository(
-    private val courseData: CourseData,
+    private val coursesByLevelId: Map<String, CourseData>,
     initialProgress: CourseProgress = CourseProgress(),
+    initialSelectedLevelId: String = CourseLevelCatalog.DEFAULT_LEVEL_ID,
     private val failOnLoad: Exception? = null,
     private val todayEpochDayProvider: () -> Long = { LocalDate.now().toEpochDay() },
 ) : CourseRepository {
 
+    constructor(
+        courseData: CourseData,
+        initialProgress: CourseProgress = CourseProgress(),
+        failOnLoad: Exception? = null,
+        todayEpochDayProvider: () -> Long = { LocalDate.now().toEpochDay() },
+    ) : this(
+        coursesByLevelId = mapOf(CourseLevelCatalog.DEFAULT_LEVEL_ID to courseData),
+        initialProgress = initialProgress,
+        initialSelectedLevelId = CourseLevelCatalog.DEFAULT_LEVEL_ID,
+        failOnLoad = failOnLoad,
+        todayEpochDayProvider = todayEpochDayProvider,
+    )
+
     private val progressState = MutableStateFlow(initialProgress)
+    private val selectedLevelState = MutableStateFlow(initialSelectedLevelId)
 
     var resetCount: Int = 0
         private set
@@ -39,14 +56,43 @@ class FakeCourseRepository(
     val srsReviewCalls = mutableListOf<Pair<String, SrsRating>>()
     val restoreCalls = mutableListOf<Pair<CourseProgress, BackupRestoreMode>>()
 
-    override suspend fun getCourseData(): CourseData {
+    override val selectedLevelId: Flow<String> = selectedLevelState
+
+    override suspend fun setSelectedLevelId(levelId: String) {
+        if (CourseLevelCatalog.findById(levelId) == null) return
+        selectedLevelState.value = levelId
+    }
+
+    override suspend fun getCourseLevels(): List<CourseLevelInfo> {
         failOnLoad?.let { throw it }
-        return courseData
+        return CourseLevelCatalog.supportedLevels.map { level ->
+            level.copy(isAvailable = level.id in coursesByLevelId)
+        }
+    }
+
+    override suspend fun getCourse(levelId: String): CourseData? {
+        failOnLoad?.let { throw it }
+        return coursesByLevelId[levelId]
+    }
+
+    override suspend fun getAllAvailableCourses(): List<CourseData> {
+        failOnLoad?.let { throw it }
+        return CourseLevelCatalog.supportedLevels.mapNotNull { coursesByLevelId[it.id] }
     }
 
     override suspend fun getLessonById(lessonId: String): Lesson? {
         failOnLoad?.let { throw it }
-        return courseData.lessons.firstOrNull { it.id == lessonId }
+        for (course in getAllAvailableCourses()) {
+            course.lessons.firstOrNull { it.id == lessonId }?.let { return it }
+        }
+        return null
+    }
+
+    override suspend fun getCourseContainingLesson(lessonId: String): CourseData? {
+        failOnLoad?.let { throw it }
+        return getAllAvailableCourses().firstOrNull { course ->
+            course.lessons.any { it.id == lessonId }
+        }
     }
 
     override val progress: Flow<CourseProgress> = progressState
@@ -318,5 +364,25 @@ object TestCourseFixtures {
         level = "HSK 1",
         version = "HSK 3.0",
         lessons = listOf(lesson3, lesson2),
+    )
+
+    val hsk2Lesson1 = Lesson(
+        id = "hsk2_l01",
+        lessonNumber = 1,
+        titleHanzi = "九月去北京",
+        titlePinyin = "Jiǔyuè qù Běijīng",
+        titleVi = "Tháng chín đi Bắc Kinh",
+        vocabularies = listOf(
+            VocabWord("hsk2_l1_v1", "旅游", "Lữ du", "lǚyóu", "Du lịch", "我去北京旅游。", "Wǒ qù Běijīng lǚyóu.", "Tôi đi Bắc Kinh du lịch."),
+            VocabWord("hsk2_l1_v2", "觉得", "Giác đắc", "juéde", "Cảm thấy", "我觉得很好。", "Wǒ juéde hěn hǎo.", "Tôi cảm thấy rất tốt."),
+            VocabWord("hsk2_l1_v3", "最", "Tối", "zuì", "Nhất", "我最喜欢中国菜。", "Wǒ zuì xǐhuan Zhōngguócài.", "Tôi thích món Trung Quốc nhất."),
+            VocabWord("hsk2_l1_v4", "为什么", "Vi thập ma", "wèishénme", "Tại sao", "你为什么不来？", "Nǐ wèishénme bù lái?", "Tại sao bạn không đến?"),
+        ),
+    )
+
+    val sampleHsk2Course = CourseData(
+        level = "HSK 2",
+        version = "HSK 3.0",
+        lessons = listOf(hsk2Lesson1),
     )
 }

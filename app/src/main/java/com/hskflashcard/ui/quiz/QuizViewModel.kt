@@ -62,19 +62,15 @@ class QuizViewModel(
     private fun loadQuizSource() {
         viewModelScope.launch {
             try {
-                val course = courseRepository.getCourseData()
-                allCourseWords = course.lessons
-                    .sortedBy { it.lessonNumber }
-                    .flatMap { it.vocabularies }
-
                 val initialProgress = courseRepository.progress.first()
                 latestStarredIds = initialProgress.starredVocabIds
                 latestQuizBestScores = initialProgress.quizBestScores
 
                 when (scope) {
                     is QuizScope.Lesson -> {
-                        val lesson = course.lessons.firstOrNull { it.id == scope.lessonId }
-                        if (lesson == null) {
+                        val course = courseRepository.getCourseContainingLesson(scope.lessonId)
+                        val lesson = course?.lessons?.firstOrNull { it.id == scope.lessonId }
+                        if (course == null || lesson == null) {
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
@@ -83,6 +79,9 @@ class QuizViewModel(
                             }
                             return@launch
                         }
+                        allCourseWords = course.lessons
+                            .sortedBy { it.lessonNumber }
+                            .flatMap { it.vocabularies }
                         lessonWords = lesson.vocabularies
                         _uiState.update {
                             it.copy(
@@ -92,7 +91,14 @@ class QuizViewModel(
                         }
                     }
 
-                    QuizScope.Starred -> Unit
+                    QuizScope.Starred -> {
+                        allCourseWords = courseRepository.getAllAvailableCourses()
+                            .flatMap { course ->
+                                course.lessons
+                                    .sortedBy { it.lessonNumber }
+                                    .flatMap { it.vocabularies }
+                            }
+                    }
                 }
 
                 startSession(mode = _uiState.value.mode)

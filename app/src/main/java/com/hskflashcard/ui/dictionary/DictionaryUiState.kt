@@ -1,6 +1,7 @@
 package com.hskflashcard.ui.dictionary
 
 import com.hskflashcard.audio.TtsStatus
+import com.hskflashcard.data.model.CourseLevelInfo
 import com.hskflashcard.data.model.VocabWord
 
 enum class DictionaryFilter {
@@ -10,6 +11,8 @@ enum class DictionaryFilter {
 
 data class DictionaryWordItem(
     val word: VocabWord,
+    val levelId: String,
+    val levelTitle: String,
     val lessonId: String,
     val lessonNumber: Int,
     val lessonTitleHanzi: String,
@@ -21,6 +24,8 @@ data class DictionaryUiState(
     val isLoading: Boolean = true,
     val query: String = "",
     val filter: DictionaryFilter = DictionaryFilter.ALL,
+    val availableLevels: List<CourseLevelInfo> = emptyList(),
+    val selectedLevelFilterId: String? = null,
     val items: List<DictionaryWordItem> = emptyList(),
     val totalWordsCount: Int = 0,
     val starredCount: Int = 0,
@@ -29,4 +34,7 @@ data class DictionaryUiState(
 ) {
     val hasStarredWords: Boolean
         get() = starredCount > 0
+
+    val showLevelFilters: Boolean
+        get() = availableLevels.size >= 2
 }

@@ -2,13 +2,17 @@ package com.hskflashcard.data.local
 
 import android.content.Context
 import com.hskflashcard.data.model.CourseData
+import java.io.FileNotFoundException
+import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 interface CourseDataSource {
-    suspend fun loadCourse(): CourseData
+    suspend fun listAvailableAssetFiles(): Set<String>
+
+    suspend fun loadCourse(fileName: String): CourseData?
 }
 
 val DefaultCourseJson: Json = Json {
@@ -18,14 +22,25 @@ val DefaultCourseJson: Json = Json {
 
 class CourseAssetDataSource(
     private val context: Context,
-    private val assetFileName: String = DEFAULT_ASSET_FILE,
     private val json: Json = DefaultCourseJson,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : CourseDataSource {
 
-    override suspend fun loadCourse(): CourseData = withContext(ioDispatcher) {
-        val rawJson = context.assets.open(assetFileName).bufferedReader().use { it.readText() }
-        parseCourse(rawJson, json)
+    override suspend fun listAvailableAssetFiles(): Set<String> = withContext(ioDispatcher) {
+        try {
+            context.assets.list("")?.toSet().orEmpty()
+        } catch (_: IOException) {
+            emptySet()
+        }
+    }
+
+    override suspend fun loadCourse(fileName: String): CourseData? = withContext(ioDispatcher) {
+        try {
+            val rawJson = context.assets.open(fileName).bufferedReader().use { it.readText() }
+            parseCourse(rawJson, json)
+        } catch (_: FileNotFoundException) {
+            null
+        }
     }
 
     companion object {

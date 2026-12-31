@@ -20,6 +20,8 @@ class DictionaryViewModel(
 
     private data class IndexedEntry(
         val word: VocabWord,
+        val levelId: String,
+        val levelTitle: String,
         val lessonId: String,
         val lessonNumber: Int,
         val lessonTitleHanzi: String,
@@ -52,8 +54,17 @@ class DictionaryViewModel(
         }
     }
 
+    private data class FilterSnapshot(
+        val items: List<DictionaryWordItem>,
+        val starredCount: Int,
+        val query: String,
+        val filter: DictionaryFilter,
+        val selectedLevelFilterId: String?,
+    )
+
     private val queryFlow = MutableStateFlow("")
     private val filterFlow = MutableStateFlow(DictionaryFilter.ALL)
+    private val levelFilterFlow = MutableStateFlow<String?>(null)
 
     private val _uiState = MutableStateFlow(
         DictionaryUiState(ttsStatus = ttsSpeaker.status.value),
@@ -76,30 +87,39 @@ class DictionaryViewModel(
     private fun loadCourseAndObserve() {
         viewModelScope.launch {
             try {
-                val course = courseRepository.getCourseData()
-                val indexedEntries = course.lessons
-                    .sortedBy { it.lessonNumber }
-                    .flatMap { lesson ->
-                        lesson.vocabularies.map { word ->
-                            IndexedEntry(
-                                word = word,
-                                lessonId = lesson.id,
-                                lessonNumber = lesson.lessonNumber,
-                                lessonTitleHanzi = lesson.titleHanzi,
-                                normalizedPinyin = SearchNormalizer.normalize(word.pinyin),
-                                compactPinyin = SearchNormalizer.normalizeCompact(word.pinyin),
-                                compactPinyinV = SearchNormalizer.normalizePinyinVCompact(word.pinyin),
-                                normalizedHanViet = word.hanViet?.let(SearchNormalizer::normalize),
-                                normalizedMeaningVi = SearchNormalizer.normalize(word.meaningVi),
-                            )
+                val availableLevels = courseRepository.getCourseLevels().filter { it.isAvailable }
+                val loadedPairs = availableLevels.mapNotNull { level ->
+                    courseRepository.getCourse(level.id)?.let { course -> level to course }
+                }
+                val loadedLevels = loadedPairs.map { it.first }
+                val indexedEntries = loadedPairs.flatMap { (level, course) ->
+                    course.lessons
+                        .sortedBy { it.lessonNumber }
+                        .flatMap { lesson ->
+                            lesson.vocabularies.map { word ->
+                                IndexedEntry(
+                                    word = word,
+                                    levelId = level.id,
+                                    levelTitle = level.title,
+                                    lessonId = lesson.id,
+                                    lessonNumber = lesson.lessonNumber,
+                                    lessonTitleHanzi = lesson.titleHanzi,
+                                    normalizedPinyin = SearchNormalizer.normalize(word.pinyin),
+                                    compactPinyin = SearchNormalizer.normalizeCompact(word.pinyin),
+                                    compactPinyinV = SearchNormalizer.normalizePinyinVCompact(word.pinyin),
+                                    normalizedHanViet = word.hanViet?.let(SearchNormalizer::normalize),
+                                    normalizedMeaningVi = SearchNormalizer.normalize(word.meaningVi),
+                                )
+                            }
                         }
-                    }
+                }
 
                 combine(
                     courseRepository.progress,
                     queryFlow,
                     filterFlow,
-                ) { progress, query, filter ->
+                    levelFilterFlow,
+                ) { progress, query, filter, selectedLevelFilterId ->
                     val rawTrimmed = query.trim()
                     val normalizedQuery = SearchNormalizer.normalize(rawTrimmed)
                     val compactQuery = SearchNormalizer.normalizeCompact(rawTrimmed)
@@ -110,11 +130,16 @@ class DictionaryViewModel(
                         if (filter == DictionaryFilter.STARRED_ONLY && !isStarred) {
                             return@mapNotNull null
                         }
+                        if (selectedLevelFilterId != null && entry.levelId != selectedLevelFilterId) {
+                            return@mapNotNull null
+                        }
                         if (!entry.matchesQuery(rawTrimmed, normalizedQuery, compactQuery)) {
                             return@mapNotNull null
                         }
                         DictionaryWordItem(
                             word = entry.word,
+                            levelId = entry.levelId,
+                            levelTitle = entry.levelTitle,
                             lessonId = entry.lessonId,
                             lessonNumber = entry.lessonNumber,
                             lessonTitleHanzi = entry.lessonTitleHanzi,
@@ -123,17 +148,24 @@ class DictionaryViewModel(
                         )
                     }
 
-                    Triple(items, starredCount, query to filter)
-                }.collect { (items, starredCount, queryAndFilter) ->
-                    val (query, filter) = queryAndFilter
+                    FilterSnapshot(
+                        items = items,
+                        starredCount = starredCount,
+                        query = query,
+                        filter = filter,
+                        selectedLevelFilterId = selectedLevelFilterId,
+                    )
+                }.collect { snapshot ->
                     _uiState.update { state ->
                         state.copy(
                             isLoading = false,
-                            query = query,
-                            filter = filter,
-                            items = items,
+                            query = snapshot.query,
+                            filter = snapshot.filter,
+                            availableLevels = loadedLevels,
+                            selectedLevelFilterId = snapshot.selectedLevelFilterId,
+                            items = snapshot.items,
                             totalWordsCount = indexedEntries.size,
-                            starredCount = starredCount,
+                            starredCount = snapshot.starredCount,
                             errorMessage = null,
                         )
                     }
@@ -161,6 +193,10 @@ class DictionaryViewModel(
 
     fun onFilterChange(newFilter: DictionaryFilter) {
         filterFlow.value = newFilter
+    }
+
+    fun onLevelFilterChange(levelId: String?) {
+        levelFilterFlow.value = levelId
     }
 
     fun toggleStarred(vocabId: String) {

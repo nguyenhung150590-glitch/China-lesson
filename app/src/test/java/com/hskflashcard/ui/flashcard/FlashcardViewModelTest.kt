@@ -363,4 +363,46 @@ class FlashcardViewModelTest {
         assertEquals(0, state.starredCountInCourse)
         assertNull(state.currentCard)
     }
+
+    @Test
+    fun starredAndDueDecksIncludeWordsAcrossAllAvailableLevels() = runTest {
+        val today = 20_005L
+        val repository = FakeCourseRepository(
+            coursesByLevelId = mapOf(
+                "hsk1" to TestCourseFixtures.sampleCourse,
+                "hsk2" to TestCourseFixtures.sampleHsk2Course,
+            ),
+            initialProgress = CourseProgress(
+                starredVocabIds = setOf("l2_v1", "hsk2_l1_v1"),
+                srsStates = mapOf(
+                    "l2_v2" to SrsCardState("l2_v2", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 20_005L),
+                    "hsk2_l1_v2" to SrsCardState("hsk2_l1_v2", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 20_002L),
+                    "hsk2_l1_v3" to SrsCardState("hsk2_l1_v3", intervalDays = 5, repetitions = 1, nextReviewEpochDay = 20_010L),
+                ),
+            ),
+            todayEpochDayProvider = { today },
+        )
+
+        val starredVm = FlashcardViewModel(
+            deckSource = FlashcardDeckSource.Starred,
+            courseRepository = repository,
+            ttsSpeaker = FakeTtsSpeaker(),
+            todayEpochDayProvider = { today },
+        )
+        advanceUntilIdle()
+        assertEquals(listOf("l2_v1", "hsk2_l1_v1"), starredVm.uiState.value.queue.map { it.id })
+        assertEquals(2, starredVm.uiState.value.starredCountInCourse)
+        assertEquals(2, starredVm.uiState.value.dueCountInCourse)
+
+        val dueVm = FlashcardViewModel(
+            deckSource = FlashcardDeckSource.Due,
+            courseRepository = repository,
+            ttsSpeaker = FakeTtsSpeaker(),
+            todayEpochDayProvider = { today },
+        )
+        advanceUntilIdle()
+        // Sorted ascending by nextReviewEpochDay across both levels; future hsk2_l1_v3 excluded.
+        assertEquals(listOf("hsk2_l1_v2", "l2_v2"), dueVm.uiState.value.queue.map { it.id })
+        assertEquals(2, dueVm.uiState.value.dueCountInCourse)
+    }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -20,16 +21,19 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,8 +46,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.hskflashcard.data.model.CourseLevelCatalog
+import com.hskflashcard.data.model.CourseLevelInfo
 import com.hskflashcard.ui.components.LoadingState
 import com.hskflashcard.ui.components.MessageState
 import com.hskflashcard.ui.theme.extendedColors
@@ -53,6 +60,7 @@ import kotlin.math.roundToInt
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
+    onSelectLevel: (String) -> Unit,
     onLessonClick: (String) -> Unit,
     onOpenDictionary: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -75,16 +83,26 @@ fun HomeScreen(
                             text = if (uiState.courseLevel.isNotBlank()) {
                                 "Lộ trình ${uiState.courseLevel}"
                             } else {
-                                "HSK 1 Flashcard"
+                                "HSK Flashcard"
                             },
                             style = MaterialTheme.typography.titleLarge,
                         )
-                        if (uiState.courseVersion.isNotBlank()) {
-                            Text(
-                                text = "Chuẩn ${uiState.courseVersion}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        when {
+                            uiState.isLoading -> Unit
+                            uiState.isSelectedLevelAvailable && uiState.courseVersion.isNotBlank() -> {
+                                Text(
+                                    text = "Chuẩn ${uiState.courseVersion}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            !uiState.isSelectedLevelAvailable -> {
+                                Text(
+                                    text = "Chưa có dữ liệu",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                 },
@@ -132,45 +150,160 @@ fun HomeScreen(
                     ),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    item(key = "overview") {
-                        CourseOverviewCard(uiState = uiState)
-                    }
-
-                    item(key = "daily_streak_srs") {
-                        DailyStreakAndSrsCard(
-                            uiState = uiState,
-                            onOpenDueFlashcards = onOpenDueFlashcards,
-                        )
-                    }
-
-                    item(key = "lessons_header") {
-                        Text(
-                            text = "Danh sách bài học",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(top = 6.dp, start = 4.dp),
-                        )
-                    }
-
-                    if (uiState.lessons.isEmpty()) {
-                        item(key = "empty_lessons") {
-                            Text(
-                                text = "Chưa có bài học nào trong dữ liệu khóa học.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 4.dp),
+                    if (uiState.levels.isNotEmpty()) {
+                        item(key = "level_selector") {
+                            LevelSelectorRow(
+                                levels = uiState.levels,
+                                selectedLevelId = uiState.selectedLevelId,
+                                onSelectLevel = onSelectLevel,
                             )
+                        }
+                    }
+
+                    if (uiState.isSelectedLevelAvailable) {
+                        item(key = "overview") {
+                            CourseOverviewCard(uiState = uiState)
+                        }
+
+                        item(key = "daily_streak_srs") {
+                            DailyStreakAndSrsCard(
+                                uiState = uiState,
+                                onOpenDueFlashcards = onOpenDueFlashcards,
+                            )
+                        }
+
+                        item(key = "lessons_header") {
+                            Text(
+                                text = "Danh sách bài học",
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+                            )
+                        }
+
+                        if (uiState.lessons.isEmpty()) {
+                            item(key = "empty_lessons") {
+                                Text(
+                                    text = "Chưa có bài học nào trong dữ liệu khóa học.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(start = 4.dp),
+                                )
+                            }
+                        } else {
+                            items(
+                                items = uiState.lessons,
+                                key = { it.lessonId },
+                            ) { lesson ->
+                                LessonCard(
+                                    item = lesson,
+                                    onClick = { onLessonClick(lesson.lessonId) },
+                                )
+                            }
                         }
                     } else {
-                        items(
-                            items = uiState.lessons,
-                            key = { it.lessonId },
-                        ) { lesson ->
-                            LessonCard(
-                                item = lesson,
-                                onClick = { onLessonClick(lesson.lessonId) },
+                        item(key = "daily_streak_srs") {
+                            DailyStreakAndSrsCard(
+                                uiState = uiState,
+                                onOpenDueFlashcards = onOpenDueFlashcards,
+                            )
+                        }
+
+                        item(key = "level_unavailable") {
+                            val defaultAvailable = uiState.levels.any {
+                                it.id == CourseLevelCatalog.DEFAULT_LEVEL_ID && it.isAvailable
+                            }
+                            LevelUnavailableCard(
+                                levelInfo = uiState.selectedLevelInfo,
+                                showBackToDefault = defaultAvailable &&
+                                    uiState.selectedLevelId != CourseLevelCatalog.DEFAULT_LEVEL_ID,
+                                onBackToDefault = { onSelectLevel(CourseLevelCatalog.DEFAULT_LEVEL_ID) },
                             )
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LevelSelectorRow(
+    levels: List<CourseLevelInfo>,
+    selectedLevelId: String,
+    onSelectLevel: (String) -> Unit,
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(
+            items = levels,
+            key = { it.id },
+        ) { level ->
+            FilterChip(
+                selected = level.id == selectedLevelId,
+                onClick = { onSelectLevel(level.id) },
+                label = {
+                    Text(
+                        text = if (level.isAvailable) level.title else "${level.title} · Chưa có",
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LevelUnavailableCard(
+    levelInfo: CourseLevelInfo?,
+    showBackToDefault: Boolean,
+    onBackToDefault: () -> Unit,
+) {
+    val title = levelInfo?.title ?: "cấp độ này"
+    val fileName = levelInfo?.fileName ?: "hsk_course.json"
+
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(64.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.School,
+                    contentDescription = null,
+                    modifier = Modifier.padding(16.dp),
+                )
+            }
+
+            Text(
+                text = "Chưa có dữ liệu $title",
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+            )
+
+            Text(
+                text = "Hãy nạp tệp dữ liệu $fileName vào thư mục app/src/main/assets/ để mở khóa lộ trình học $title.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+
+            if (showBackToDefault) {
+                OutlinedButton(
+                    onClick = onBackToDefault,
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Text(text = "Quay về HSK 1")
                 }
             }
         }

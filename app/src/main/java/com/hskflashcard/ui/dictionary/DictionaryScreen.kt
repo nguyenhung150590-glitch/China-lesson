@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -74,6 +75,7 @@ fun DictionaryScreen(
     onSpeakSlow: (String) -> Unit,
     onOpenStarredFlashcards: () -> Unit,
     onOpenStarredQuiz: () -> Unit,
+    onLevelFilterChange: (String?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -87,7 +89,11 @@ fun DictionaryScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Từ điển HSK 1",
+                            text = if (uiState.showLevelFilters) {
+                                "Từ điển HSK"
+                            } else {
+                                "Từ điển ${uiState.availableLevels.firstOrNull()?.title ?: "HSK 1"}"
+                            },
                             style = MaterialTheme.typography.titleLarge,
                         )
                         if (!uiState.isLoading && uiState.errorMessage == null) {
@@ -262,6 +268,30 @@ fun DictionaryScreen(
                                 label = { Text(text = "Từ đã gắn sao (${uiState.starredCount})") },
                             )
                         }
+
+                        if (uiState.showLevelFilters) {
+                            LazyRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                item(key = "level_all") {
+                                    FilterChip(
+                                        selected = uiState.selectedLevelFilterId == null,
+                                        onClick = { onLevelFilterChange(null) },
+                                        label = { Text(text = "Tất cả cấp độ") },
+                                    )
+                                }
+                                items(
+                                    items = uiState.availableLevels,
+                                    key = { it.id },
+                                ) { level ->
+                                    FilterChip(
+                                        selected = uiState.selectedLevelFilterId == level.id,
+                                        onClick = { onLevelFilterChange(level.id) },
+                                        label = { Text(text = level.title) },
+                                    )
+                                }
+                            }
+                        }
                     }
 
                     if (uiState.items.isEmpty()) {
@@ -269,7 +299,10 @@ fun DictionaryScreen(
                             query = uiState.query,
                             filter = uiState.filter,
                             onClearQuery = onClearQuery,
-                            onSwitchToAll = { onFilterChange(DictionaryFilter.ALL) },
+                            onSwitchToAll = {
+                                onFilterChange(DictionaryFilter.ALL)
+                                onLevelFilterChange(null)
+                            },
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
@@ -290,10 +323,11 @@ fun DictionaryScreen(
                         ) {
                             items(
                                 items = uiState.items,
-                                key = { it.word.id },
+                                key = { "${it.levelId}_${it.word.id}" },
                             ) { item ->
                                 DictionaryWordCard(
                                     item = item,
+                                    showLevelBadge = uiState.showLevelFilters,
                                     onToggleStarred = { onToggleStarred(item.word.id) },
                                     onSpeakNormal = { onSpeakNormal(item.word.hanzi) },
                                     onSpeakSlow = { onSpeakSlow(item.word.hanzi) },
@@ -311,6 +345,7 @@ fun DictionaryScreen(
 @Composable
 private fun DictionaryWordCard(
     item: DictionaryWordItem,
+    showLevelBadge: Boolean,
     onToggleStarred: () -> Unit,
     onSpeakNormal: () -> Unit,
     onSpeakSlow: () -> Unit,
@@ -429,7 +464,11 @@ private fun DictionaryWordCard(
                     modifier = Modifier.weight(1f, fill = false),
                 ) {
                     Text(
-                        text = "Bài ${item.lessonNumber} · ${item.lessonTitleHanzi}",
+                        text = if (showLevelBadge) {
+                            "${item.levelTitle} · Bài ${item.lessonNumber} · ${item.lessonTitleHanzi}"
+                        } else {
+                            "Bài ${item.lessonNumber} · ${item.lessonTitleHanzi}"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),

@@ -140,4 +140,72 @@ class HomeViewModelTest {
         assertEquals(0, day2.currentStreak)
         assertEquals(5, day2.longestStreak)
     }
+
+    @Test
+    fun switchingToUnavailableLevelShowsFriendlyStateWhileKeepingCrossLevelDueCount() = runTest {
+        val repository = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            initialProgress = CourseProgress(
+                srsStates = mapOf(
+                    "l2_v1" to SrsCardState("l2_v1", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 20_000L),
+                ),
+            ),
+            todayEpochDayProvider = { 20_000L },
+        )
+        val viewModel = HomeViewModel(repository) { 20_000L }
+        advanceUntilIdle()
+
+        assertEquals("hsk1", viewModel.uiState.value.selectedLevelId)
+        assertEquals(listOf("hsk1", "hsk2", "hsk3", "hsk4"), viewModel.uiState.value.levels.map { it.id })
+        assertEquals(1, viewModel.uiState.value.dueSrsCount)
+
+        viewModel.selectLevel("hsk2")
+        advanceUntilIdle()
+
+        val hsk2State = viewModel.uiState.value
+        assertEquals("hsk2", hsk2State.selectedLevelId)
+        assertFalse(hsk2State.isSelectedLevelAvailable)
+        assertEquals(null, hsk2State.errorMessage)
+        assertEquals("HSK 2", hsk2State.courseLevel)
+        assertEquals(0, hsk2State.lessons.size)
+        // Cross-level SRS reminder stays visible even when viewing unavailable HSK 2 tab.
+        assertEquals(1, hsk2State.srsTrackedCount)
+        assertEquals(1, hsk2State.dueSrsCount)
+    }
+
+    @Test
+    fun switchingBetweenAvailableLevelsUpdatesOverviewAndKeepsCrossLevelDueSrsCount() = runTest {
+        val repository = FakeCourseRepository(
+            coursesByLevelId = mapOf(
+                "hsk1" to TestCourseFixtures.sampleCourse,
+                "hsk2" to TestCourseFixtures.sampleHsk2Course,
+            ),
+            initialProgress = CourseProgress(
+                learnedVocabIds = setOf("l2_v1", "hsk2_l1_v1", "hsk2_l1_v2"),
+                srsStates = mapOf(
+                    "l2_v1" to SrsCardState("l2_v1", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 20_000L),
+                    "hsk2_l1_v1" to SrsCardState("hsk2_l1_v1", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 19_999L),
+                ),
+            ),
+            todayEpochDayProvider = { 20_000L },
+        )
+        val viewModel = HomeViewModel(repository) { 20_000L }
+        advanceUntilIdle()
+
+        val hsk1State = viewModel.uiState.value
+        assertEquals("HSK 1", hsk1State.courseLevel)
+        assertEquals(1, hsk1State.learnedVocabCount)
+        assertEquals(4, hsk1State.totalVocabCount)
+        assertEquals(2, hsk1State.dueSrsCount)
+
+        viewModel.selectLevel("hsk2")
+        advanceUntilIdle()
+
+        val hsk2State = viewModel.uiState.value
+        assertEquals("HSK 2", hsk2State.courseLevel)
+        assertEquals(2, hsk2State.learnedVocabCount)
+        assertEquals(4, hsk2State.totalVocabCount)
+        assertEquals(listOf("hsk2_l01"), hsk2State.lessons.map { it.lessonId })
+        assertEquals(2, hsk2State.dueSrsCount)
+    }
 }

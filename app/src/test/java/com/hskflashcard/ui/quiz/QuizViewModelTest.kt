@@ -204,4 +204,47 @@ class QuizViewModelTest {
         assertEquals(2, state.insufficientWordsCount)
         assertTrue(state.questions.isEmpty())
     }
+
+    @Test
+    fun lessonQuizUsesOnlySameLevelDistractorsWhileStarredQuizSpansAllLevels() = runTest {
+        val hsk1Course = buildCourse()
+        val hsk2Course = com.hskflashcard.testutil.TestCourseFixtures.sampleHsk2Course
+        val hsk1Ids = hsk1Course.lessons.flatMap { it.vocabularies }.map { it.id }.toSet()
+        val hsk2Ids = hsk2Course.lessons.flatMap { it.vocabularies }.map { it.id }.toSet()
+
+        val repository = FakeCourseRepository(
+            coursesByLevelId = mapOf(
+                "hsk1" to hsk1Course,
+                "hsk2" to hsk2Course,
+            ),
+            initialProgress = CourseProgress(
+                starredVocabIds = setOf("v1", "v2", "hsk2_l1_v1", "hsk2_l1_v2"),
+            ),
+        )
+
+        val lessonVm = QuizViewModel(
+            scope = QuizScope.Lesson("lesson_1"),
+            courseRepository = repository,
+            ttsSpeaker = FakeTtsSpeaker(),
+            random = Random(7),
+            maxQuestions = 4,
+        )
+        advanceUntilIdle()
+        val lessonQuestions = lessonVm.uiState.value.questions
+        assertEquals(4, lessonQuestions.size)
+        assertTrue(lessonQuestions.all { q -> q.options.all { it.word.id in hsk1Ids } })
+        assertTrue(lessonQuestions.none { q -> q.options.any { it.word.id in hsk2Ids } })
+
+        val starredVm = QuizViewModel(
+            scope = QuizScope.Starred,
+            courseRepository = repository,
+            ttsSpeaker = FakeTtsSpeaker(),
+            random = Random(7),
+            maxQuestions = 4,
+        )
+        advanceUntilIdle()
+        val starredTargetIds = starredVm.uiState.value.questions.map { it.targetWord.id }.toSet()
+        assertTrue(starredTargetIds.any { it in hsk1Ids })
+        assertTrue(starredTargetIds.any { it in hsk2Ids })
+    }
 }

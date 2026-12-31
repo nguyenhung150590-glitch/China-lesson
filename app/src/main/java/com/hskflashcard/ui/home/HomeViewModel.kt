@@ -3,6 +3,8 @@ package com.hskflashcard.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hskflashcard.data.model.CourseData
+import com.hskflashcard.data.model.CourseLevelCatalog
+import com.hskflashcard.data.model.CourseLevelInfo
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.repository.CourseRepository
 import com.hskflashcard.domain.srs.StreakCalculator
@@ -31,13 +33,37 @@ class HomeViewModel(
     private fun loadCourseAndObserveProgress() {
         viewModelScope.launch {
             try {
-                val course = courseRepository.getCourseData()
-                val sortedCourse = course.copy(lessons = course.lessons.sortedBy { it.lessonNumber })
+                val levels = courseRepository.getCourseLevels()
+                val coursesByLevelId = levels
+                    .filter { it.isAvailable }
+                    .mapNotNull { level ->
+                        courseRepository.getCourse(level.id)?.let { course ->
+                            level.id to course.copy(lessons = course.lessons.sortedBy { it.lessonNumber })
+                        }
+                    }
+                    .toMap()
+                val normalizedLevels = levels.map { level ->
+                    level.copy(isAvailable = level.id in coursesByLevelId)
+                }
+                val allAvailableVocabIds = coursesByLevelId.values
+                    .flatMap { it.lessons }
+                    .flatMap { it.vocabularies }
+                    .map { it.id }
+                    .toSet()
+
                 combine(
+                    courseRepository.selectedLevelId,
                     courseRepository.progress,
                     todayEpochDayFlow,
-                ) { progress, todayEpochDay ->
-                    buildUiState(sortedCourse, progress, todayEpochDay)
+                ) { selectedLevelId, progress, todayEpochDay ->
+                    buildUiState(
+                        levels = normalizedLevels,
+                        selectedLevelId = selectedLevelId,
+                        coursesByLevelId = coursesByLevelId,
+                        allAvailableVocabIds = allAvailableVocabIds,
+                        progress = progress,
+                        todayEpochDay = todayEpochDay,
+                    )
                 }.collect { state ->
                     _uiState.value = state
                 }
@@ -52,16 +78,31 @@ class HomeViewModel(
         }
     }
 
+    fun selectLevel(levelId: String) {
+        if (CourseLevelCatalog.findById(levelId) == null) return
+        viewModelScope.launch {
+            courseRepository.setSelectedLevelId(levelId)
+        }
+    }
+
     fun refreshDate() {
         todayEpochDayFlow.value = todayEpochDayProvider()
     }
 
     private fun buildUiState(
-        course: CourseData,
+        levels: List<CourseLevelInfo>,
+        selectedLevelId: String,
+        coursesByLevelId: Map<String, CourseData>,
+        allAvailableVocabIds: Set<String>,
         progress: CourseProgress,
         todayEpochDay: Long,
     ): HomeUiState {
-        val lessonItems = course.lessons.map { lesson ->
+        val effectiveLevelId = levels.firstOrNull { it.id == selectedLevelId }?.id
+            ?: CourseLevelCatalog.DEFAULT_LEVEL_ID
+        val selectedLevelInfo = levels.firstOrNull { it.id == effectiveLevelId }
+        val selectedCourse = coursesByLevelId[effectiveLevelId]
+
+        val lessonItems = selectedCourse?.lessons?.map { lesson ->
             val learnedVocab = lesson.vocabularies.count { it.id in progress.learnedVocabIds }
             val understoodGrammar = lesson.grammars.count { it.id in progress.understoodGrammarIds }
             val completedExercises = lesson.sentenceExercises.count { it.id in progress.completedExerciseIds }
@@ -79,14 +120,11 @@ class HomeViewModel(
                 completedExerciseCount = completedExercises,
                 totalExerciseCount = lesson.sentenceExercises.size,
             )
-        }
+        }.orEmpty()
 
-        val courseVocabIds = course.lessons
-            .flatMap { it.vocabularies }
-            .map { it.id }
-            .toSet()
-        val srsTrackedCount = courseVocabIds.count { it in progress.srsStates }
-        val dueSrsCount = courseVocabIds.count { vocabId ->
+        // Cross-level SRS reminder so due cards remain visible regardless of the active level tab.
+        val srsTrackedCount = allAvailableVocabIds.count { it in progress.srsStates }
+        val dueSrsCount = allAvailableVocabIds.count { vocabId ->
             val srs = progress.srsStates[vocabId]
             srs != null && srs.nextReviewEpochDay <= todayEpochDay
         }
@@ -97,8 +135,12 @@ class HomeViewModel(
 
         return HomeUiState(
             isLoading = false,
-            courseLevel = course.level,
-            courseVersion = course.version,
+            levels = levels,
+            selectedLevelId = effectiveLevelId,
+            selectedLevelInfo = selectedLevelInfo,
+            isSelectedLevelAvailable = selectedCourse != null,
+            courseLevel = selectedCourse?.level ?: selectedLevelInfo?.title.orEmpty(),
+            courseVersion = selectedCourse?.version.orEmpty(),
             learnedVocabCount = lessonItems.sumOf { it.learnedVocabCount },
             totalVocabCount = lessonItems.sumOf { it.totalVocabCount },
             understoodGrammarCount = lessonItems.sumOf { it.understoodGrammarCount },

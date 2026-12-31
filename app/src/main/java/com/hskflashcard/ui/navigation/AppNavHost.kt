@@ -48,6 +48,7 @@ fun AppNavHost(
 
             HomeScreen(
                 uiState = uiState,
+                onSelectLevel = viewModel::selectLevel,
                 onLessonClick = { lessonId ->
                     navController.navigate(Screen.LessonDetail.createRoute(lessonId))
                 },
@@ -95,6 +96,7 @@ fun AppNavHost(
                 onQueryChange = viewModel::onQueryChange,
                 onClearQuery = viewModel::clearQuery,
                 onFilterChange = viewModel::onFilterChange,
+                onLevelFilterChange = viewModel::onLevelFilterChange,
                 onToggleStarred = viewModel::toggleStarred,
                 onSpeakNormal = viewModel::speakNormal,
                 onSpeakSlow = viewModel::speakSlow,

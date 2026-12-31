@@ -5,6 +5,7 @@ import com.hskflashcard.data.backup.BackupRestoreMode
 import com.hskflashcard.data.local.CourseDataSource
 import com.hskflashcard.data.local.ProgressStorage
 import com.hskflashcard.data.model.CourseData
+import com.hskflashcard.data.model.CourseLevelCatalog
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.Lesson
 import com.hskflashcard.data.model.SrsRating
@@ -18,31 +19,47 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DefaultCourseRepositoryTest {
 
     private class FakeCourseDataSource(
-        private val courseData: CourseData,
+        private val assets: Map<String, CourseData>,
     ) : CourseDataSource {
-        var loadCount: Int = 0
+        var listCalls: Int = 0
             private set
+        val loadCounts = mutableMapOf<String, Int>()
 
-        override suspend fun loadCourse(): CourseData {
-            loadCount += 1
-            return courseData
+        override suspend fun listAvailableAssetFiles(): Set<String> {
+            listCalls += 1
+            return assets.keys
+        }
+
+        override suspend fun loadCourse(fileName: String): CourseData? {
+            loadCounts[fileName] = (loadCounts[fileName] ?: 0) + 1
+            return assets[fileName]
         }
     }
 
     private class FakeProgressStorage : ProgressStorage {
         private val state = MutableStateFlow(CourseProgress())
+        private val selectedLevelState = MutableStateFlow(CourseLevelCatalog.DEFAULT_LEVEL_ID)
         var srsReviewCount: Int = 0
             private set
         var studyActivityCount: Int = 0
             private set
         var restoreCount: Int = 0
             private set
+
+        override val selectedLevelId: Flow<String> = selectedLevelState
+
+        override suspend fun setSelectedLevelId(levelId: String) {
+            if (CourseLevelCatalog.findById(levelId) == null) return
+            selectedLevelState.value = levelId
+        }
 
         override val progress: Flow<CourseProgress> = state
 
@@ -125,53 +142,100 @@ class DefaultCourseRepositoryTest {
         }
     }
 
-    private val lesson2 = Lesson(
-        id = "lesson_2",
-        lessonNumber = 2,
+    private val hsk1Lesson = Lesson(
+        id = "hsk1_l01",
+        lessonNumber = 1,
         titleHanzi = "我叫李文",
         titlePinyin = "Wǒ jiào Lǐ Wén",
         titleVi = "Tôi tên là Lý Văn",
     )
 
-    private val sampleCourse = CourseData(
+    private val hsk2Lesson = Lesson(
+        id = "hsk2_l01",
+        lessonNumber = 1,
+        titleHanzi = "九月去北京",
+        titlePinyin = "Jiǔyuè qù Běijīng",
+        titleVi = "Tháng chín đi Bắc Kinh",
+    )
+
+    private val hsk1Course = CourseData(
         level = "HSK 1",
         version = "HSK 3.0",
-        lessons = listOf(lesson2),
+        lessons = listOf(hsk1Lesson),
+    )
+
+    private val hsk2Course = CourseData(
+        level = "HSK 2",
+        version = "HSK 3.0",
+        lessons = listOf(hsk2Lesson),
     )
 
     @Test
-    fun getCourseDataCachesAfterFirstLoad() = runTest {
-        val dataSource = FakeCourseDataSource(sampleCourse)
+    fun getCourseCachesPerLevelAndMissingFilesReturnNullWithoutCrashing() = runTest {
+        val dataSource = FakeCourseDataSource(
+            assets = mapOf(
+                "hsk1_course.json" to hsk1Course,
+                "hsk2_course.json" to hsk2Course,
+            ),
+        )
         val repository = DefaultCourseRepository(dataSource, FakeProgressStorage())
 
-        val firstLoad = repository.getCourseData()
-        val secondLoad = repository.getCourseData()
+        val levels = repository.getCourseLevels()
+        assertEquals(listOf("hsk1", "hsk2", "hsk3", "hsk4"), levels.map { it.id })
+        assertTrue(levels[0].isAvailable)
+        assertTrue(levels[1].isAvailable)
+        assertFalse(levels[2].isAvailable)
+        assertFalse(levels[3].isAvailable)
 
-        assertEquals(sampleCourse, firstLoad)
-        assertEquals(sampleCourse, secondLoad)
-        assertEquals(1, dataSource.loadCount)
+        // Calling getCourse twice per level reads each asset file only once.
+        assertEquals(hsk1Course, repository.getCourse("hsk1"))
+        assertEquals(hsk1Course, repository.getCourse("hsk1"))
+        assertEquals(hsk2Course, repository.getCourse("hsk2"))
+        assertEquals(hsk2Course, repository.getCourse("hsk2"))
+        assertNull(repository.getCourse("hsk3"))
+        assertNull(repository.getCourse("hsk4"))
+        assertNull(repository.getCourse("unknown"))
+
+        assertEquals(1, dataSource.listCalls)
+        assertEquals(1, dataSource.loadCounts["hsk1_course.json"])
+        assertEquals(1, dataSource.loadCounts["hsk2_course.json"])
+        assertNull(dataSource.loadCounts["hsk3_course.json"])
     }
 
     @Test
-    fun getLessonByIdReturnsLessonOrNull() = runTest {
+    fun getAllAvailableCoursesAndLessonLookupsWorkAcrossLevels() = runTest {
         val repository = DefaultCourseRepository(
-            FakeCourseDataSource(sampleCourse),
+            FakeCourseDataSource(
+                mapOf(
+                    "hsk1_course.json" to hsk1Course,
+                    "hsk2_course.json" to hsk2Course,
+                ),
+            ),
             FakeProgressStorage(),
         )
 
-        assertEquals(lesson2, repository.getLessonById("lesson_2"))
+        assertEquals(listOf(hsk1Course, hsk2Course), repository.getAllAvailableCourses())
+        assertEquals(hsk1Lesson, repository.getLessonById("hsk1_l01"))
+        assertEquals(hsk2Lesson, repository.getLessonById("hsk2_l01"))
         assertNull(repository.getLessonById("missing"))
+        assertEquals(hsk1Course, repository.getCourseContainingLesson("hsk1_l01"))
+        assertEquals(hsk2Course, repository.getCourseContainingLesson("hsk2_l01"))
+        assertNull(repository.getCourseContainingLesson("missing"))
     }
 
     @Test
-    fun progressMutationsDelegateAndResetCleanly() = runTest {
+    fun progressMutationsDelegateAndSelectedLevelSurvivesReset() = runTest {
         val storage = FakeProgressStorage()
         val repository = DefaultCourseRepository(
-            FakeCourseDataSource(sampleCourse),
+            FakeCourseDataSource(mapOf("hsk1_course.json" to hsk1Course)),
             storage,
         )
 
         assertEquals(CourseProgress(), repository.progress.first())
+        assertEquals("hsk1", repository.selectedLevelId.first())
+
+        repository.setSelectedLevelId("hsk2")
+        assertEquals("hsk2", repository.selectedLevelId.first())
 
         repository.markVocabLearned("l2_v1")
         repository.setGrammarUnderstood("l2_g1", true)
@@ -212,5 +276,6 @@ class DefaultCourseRepositoryTest {
         repository.toggleStarredVocab("l2_v2")
         repository.resetProgress()
         assertEquals(CourseProgress(), repository.progress.first())
+        assertEquals("hsk2", repository.selectedLevelId.first())
     }
 }
