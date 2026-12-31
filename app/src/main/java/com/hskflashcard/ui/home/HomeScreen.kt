@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.School
@@ -83,6 +84,7 @@ fun HomeScreen(
     onOpenDueFlashcards: () -> Unit,
     onOpenStarredFlashcards: () -> Unit = {},
     onOpenRadicals: () -> Unit = {},
+    onOpenColoringGallery: () -> Unit = {},
     onRefreshDate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -234,6 +236,17 @@ fun HomeScreen(
                                 )
                             }
 
+                            item(
+                                key = "coloring_reward",
+                                span = { GridItemSpan(maxLineSpan) },
+                            ) {
+                                ColoringRewardCard(
+                                    uiState = uiState,
+                                    onClick = onOpenColoringGallery,
+                                    compact = true,
+                                )
+                            }
+
                             if (uiState.isSelectedLevelAvailable) {
                                 gridItems(
                                     items = uiState.lessons,
@@ -320,11 +333,49 @@ fun HomeScreen(
                                     }
                                 }
 
-                                item(
-                                    key = "radicals_writing",
-                                    span = { GridItemSpan(maxLineSpan) },
-                                ) {
-                                    RadicalsAndWritingCard(onClick = onOpenRadicals)
+                                if (isExpanded) {
+                                    item(
+                                        key = "expanded_tools_row",
+                                        span = { GridItemSpan(maxLineSpan) },
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(IntrinsicSize.Max),
+                                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                        ) {
+                                            RadicalsAndWritingCard(
+                                                onClick = onOpenRadicals,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight(),
+                                            )
+                                            ColoringRewardCard(
+                                                uiState = uiState,
+                                                onClick = onOpenColoringGallery,
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxHeight(),
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    item(
+                                        key = "radicals_writing",
+                                        span = { GridItemSpan(maxLineSpan) },
+                                    ) {
+                                        RadicalsAndWritingCard(onClick = onOpenRadicals)
+                                    }
+
+                                    item(
+                                        key = "coloring_reward",
+                                        span = { GridItemSpan(maxLineSpan) },
+                                    ) {
+                                        ColoringRewardCard(
+                                            uiState = uiState,
+                                            onClick = onOpenColoringGallery,
+                                        )
+                                    }
                                 }
 
                                 item(
@@ -377,6 +428,16 @@ fun HomeScreen(
                                     span = { GridItemSpan(maxLineSpan) },
                                 ) {
                                     RadicalsAndWritingCard(onClick = onOpenRadicals)
+                                }
+
+                                item(
+                                    key = "coloring_reward",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                ) {
+                                    ColoringRewardCard(
+                                        uiState = uiState,
+                                        onClick = onOpenColoringGallery,
+                                    )
                                 }
 
                                 item(
@@ -791,11 +852,12 @@ private fun DailyStreakAndSrsCard(
 @Composable
 private fun RadicalsAndWritingCard(
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
     ElevatedCard(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(if (compact) 14.dp else 18.dp),
     ) {
         Row(
@@ -841,6 +903,72 @@ private fun RadicalsAndWritingCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = "Mở Bộ thủ và Tập viết",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColoringRewardCard(
+    uiState: HomeUiState,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
+    val statusText = when {
+        uiState.coloringTotalCount == 0 -> "Thư giãn ghép màu cùng bộ thủ & từ vựng"
+        else -> "Mở khóa ${uiState.coloringUnlockedCount}/${uiState.coloringTotalCount} tranh · Tiến độ ${uiState.coloringOverallPercent}%"
+    }
+
+    ElevatedCard(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(if (compact) 14.dp else 18.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = if (compact) 12.dp else 16.dp, vertical = if (compact) 10.dp else 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(if (compact) 10.dp else 14.dp),
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(if (compact) 34.dp else 44.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Palette,
+                    contentDescription = null,
+                    modifier = Modifier.padding(if (compact) 8.dp else 10.dp),
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "Tô màu học Bộ thủ",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!compact) {
+                    Text(
+                        text = statusText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = "Mở Phòng Tranh Tô Màu",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.hskflashcard.data.backup.BackupManager
 import com.hskflashcard.data.backup.BackupRestoreMode
+import com.hskflashcard.data.model.ColoringPlayMode
 import com.hskflashcard.data.model.CourseLevelCatalog
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.model.SrsCardState
@@ -44,6 +45,14 @@ interface ProgressStorage {
 
     suspend fun setWritingBrushMode(mode: WritingBrushMode)
 
+    val coloringPlayMode: Flow<ColoringPlayMode>
+
+    suspend fun setColoringPlayMode(mode: ColoringPlayMode)
+
+    val coloringSoundEnabled: Flow<Boolean>
+
+    suspend fun setColoringSoundEnabled(enabled: Boolean)
+
     val progress: Flow<CourseProgress>
 
     suspend fun markVocabLearned(vocabId: String)
@@ -59,6 +68,10 @@ interface ProgressStorage {
     suspend fun recordSrsReview(vocabId: String, rating: SrsRating)
 
     suspend fun recordStudyActivity()
+
+    suspend fun markColoringRegionFilled(artworkId: String, regionId: String)
+
+    suspend fun resetArtworkColoring(artworkId: String)
 
     suspend fun restoreProgress(incoming: CourseProgress, mode: BackupRestoreMode)
 
@@ -127,6 +140,42 @@ class ProgressDataStore(
         }
     }
 
+    override val coloringPlayMode: Flow<ColoringPlayMode> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            ColoringPlayMode.fromStoredValue(preferences[COLORING_PLAY_MODE_KEY])
+        }
+
+    override suspend fun setColoringPlayMode(mode: ColoringPlayMode) {
+        dataStore.edit { preferences ->
+            preferences[COLORING_PLAY_MODE_KEY] = mode.name
+        }
+    }
+
+    override val coloringSoundEnabled: Flow<Boolean> = dataStore.data
+        .catch { exception ->
+            if (exception is IOException) {
+                emit(emptyPreferences())
+            } else {
+                throw exception
+            }
+        }
+        .map { preferences ->
+            preferences[COLORING_SOUND_ENABLED_KEY] ?: true
+        }
+
+    override suspend fun setColoringSoundEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[COLORING_SOUND_ENABLED_KEY] = enabled
+        }
+    }
+
     override val progress: Flow<CourseProgress> = dataStore.data
         .catch { exception ->
             if (exception is IOException) {
@@ -144,6 +193,7 @@ class ProgressDataStore(
                 quizBestScores = parseQuizBestScores(preferences[QUIZ_BEST_SCORES_JSON_KEY]),
                 srsStates = parseSrsStates(preferences[SRS_STATES_JSON_KEY]),
                 studyStreak = parseStudyStreak(preferences[STUDY_STREAK_JSON_KEY]),
+                coloringProgress = parseColoringProgress(preferences[COLORING_PROGRESS_JSON_KEY]),
             )
         }
 
@@ -233,6 +283,42 @@ class ProgressDataStore(
         }
     }
 
+    override suspend fun markColoringRegionFilled(artworkId: String, regionId: String) {
+        if (artworkId.isBlank() || regionId.isBlank()) return
+        dataStore.edit { preferences ->
+            val currentColoring = parseColoringProgress(preferences[COLORING_PROGRESS_JSON_KEY])
+            val existingRegions = currentColoring[artworkId].orEmpty()
+            val updatedRegions = existingRegions + regionId
+            if (updatedRegions != existingRegions) {
+                preferences[COLORING_PROGRESS_JSON_KEY] = progressJson.encodeToString(
+                    currentColoring + (artworkId to updatedRegions),
+                )
+            }
+
+            // Coloring with radicals maintains the study streak without altering SRS intervals.
+            val today = todayEpochDayProvider()
+            val currentStreak = parseStudyStreak(preferences[STUDY_STREAK_JSON_KEY])
+            val updatedStreak = StreakCalculator.recordActivity(currentStreak, today)
+            if (updatedStreak != currentStreak) {
+                preferences[STUDY_STREAK_JSON_KEY] = progressJson.encodeToString(updatedStreak)
+            }
+        }
+    }
+
+    override suspend fun resetArtworkColoring(artworkId: String) {
+        if (artworkId.isBlank()) return
+        dataStore.edit { preferences ->
+            val currentColoring = parseColoringProgress(preferences[COLORING_PROGRESS_JSON_KEY])
+            if (artworkId !in currentColoring) return@edit
+            val updated = currentColoring - artworkId
+            if (updated.isEmpty()) {
+                preferences.remove(COLORING_PROGRESS_JSON_KEY)
+            } else {
+                preferences[COLORING_PROGRESS_JSON_KEY] = progressJson.encodeToString(updated)
+            }
+        }
+    }
+
     override suspend fun restoreProgress(
         incoming: CourseProgress,
         mode: BackupRestoreMode,
@@ -249,6 +335,7 @@ class ProgressDataStore(
                         quizBestScores = parseQuizBestScores(preferences[QUIZ_BEST_SCORES_JSON_KEY]),
                         srsStates = parseSrsStates(preferences[SRS_STATES_JSON_KEY]),
                         studyStreak = parseStudyStreak(preferences[STUDY_STREAK_JSON_KEY]),
+                        coloringProgress = parseColoringProgress(preferences[COLORING_PROGRESS_JSON_KEY]),
                     )
                     BackupManager.mergeProgress(current, incoming)
                 }
@@ -295,6 +382,13 @@ class ProgressDataStore(
             } else {
                 preferences[STUDY_STREAK_JSON_KEY] = progressJson.encodeToString(target.studyStreak)
             }
+
+            val cleanedColoring = target.coloringProgress.filterValues { it.isNotEmpty() }
+            if (cleanedColoring.isEmpty()) {
+                preferences.remove(COLORING_PROGRESS_JSON_KEY)
+            } else {
+                preferences[COLORING_PROGRESS_JSON_KEY] = progressJson.encodeToString(cleanedColoring)
+            }
         }
     }
 
@@ -307,6 +401,7 @@ class ProgressDataStore(
             preferences.remove(QUIZ_BEST_SCORES_JSON_KEY)
             preferences.remove(SRS_STATES_JSON_KEY)
             preferences.remove(STUDY_STREAK_JSON_KEY)
+            preferences.remove(COLORING_PROGRESS_JSON_KEY)
         }
     }
 
@@ -318,9 +413,12 @@ class ProgressDataStore(
         val QUIZ_BEST_SCORES_JSON_KEY = stringPreferencesKey("quiz_best_scores_json")
         val SRS_STATES_JSON_KEY = stringPreferencesKey("srs_states_json")
         val STUDY_STREAK_JSON_KEY = stringPreferencesKey("study_streak_json")
+        val COLORING_PROGRESS_JSON_KEY = stringPreferencesKey("coloring_progress_json")
         val SELECTED_LEVEL_ID_KEY = stringPreferencesKey("selected_level_id")
         val WRITING_STYLUS_ONLY_KEY = booleanPreferencesKey("writing_stylus_only")
         val WRITING_BRUSH_MODE_KEY = stringPreferencesKey("writing_brush_mode")
+        val COLORING_PLAY_MODE_KEY = stringPreferencesKey("coloring_play_mode")
+        val COLORING_SOUND_ENABLED_KEY = booleanPreferencesKey("coloring_sound_enabled")
 
         private val progressJson = Json {
             ignoreUnknownKeys = true
@@ -351,6 +449,16 @@ class ProgressDataStore(
                 progressJson.decodeFromString<StudyStreakState>(rawJson)
             } catch (_: Exception) {
                 StudyStreakState()
+            }
+        }
+
+        internal fun parseColoringProgress(rawJson: String?): Map<String, Set<String>> {
+            if (rawJson.isNullOrBlank()) return emptyMap()
+            return try {
+                progressJson.decodeFromString<Map<String, Set<String>>>(rawJson)
+                    .filterValues { it.isNotEmpty() }
+            } catch (_: Exception) {
+                emptyMap()
             }
         }
     }

@@ -16,6 +16,7 @@ data class BackupPayload(
     val quizBestScores: Map<String, Int> = emptyMap(),
     val srsStates: Map<String, SrsCardState> = emptyMap(),
     val studyStreak: StudyStreakState = StudyStreakState(),
+    val coloringProgress: Map<String, Set<String>> = emptyMap(),
 ) {
     fun toCourseProgress(): CourseProgress = CourseProgress(
         learnedVocabIds = learnedVocabIds,
@@ -25,6 +26,7 @@ data class BackupPayload(
         quizBestScores = quizBestScores,
         srsStates = srsStates,
         studyStreak = studyStreak,
+        coloringProgress = coloringProgress,
     )
 
     companion object {
@@ -43,6 +45,7 @@ data class BackupPayload(
             quizBestScores = progress.quizBestScores,
             srsStates = progress.srsStates,
             studyStreak = progress.studyStreak,
+            coloringProgress = progress.coloringProgress,
         )
     }
 }

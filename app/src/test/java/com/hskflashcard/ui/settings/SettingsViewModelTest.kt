@@ -156,6 +156,11 @@ class SettingsViewModelTest {
                 progress = CourseProgress(studyStreak = StudyStreakState(1, 1, 20_000L)),
             ).hasAnyProgress,
         )
+        assertTrue(
+            SettingsUiState(
+                progress = CourseProgress(coloringProgress = mapOf("art_1" to setOf("r1"))),
+            ).hasAnyProgress,
+        )
 
         val repository = FakeCourseRepository(
             courseData = TestCourseFixtures.sampleCourse,

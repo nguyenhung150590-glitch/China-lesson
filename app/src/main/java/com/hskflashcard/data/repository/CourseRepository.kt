@@ -1,10 +1,14 @@
 package com.hskflashcard.data.repository
 
 import com.hskflashcard.data.backup.BackupRestoreMode
+import com.hskflashcard.data.local.ColoringDataSource
 import com.hskflashcard.data.local.CourseDataSource
+import com.hskflashcard.data.local.EmptyColoringDataSource
 import com.hskflashcard.data.local.EmptyRadicalDataSource
 import com.hskflashcard.data.local.ProgressStorage
 import com.hskflashcard.data.local.RadicalDataSource
+import com.hskflashcard.data.model.ColoringArtwork
+import com.hskflashcard.data.model.ColoringPlayMode
 import com.hskflashcard.data.model.CourseData
 import com.hskflashcard.data.model.CourseLevelCatalog
 import com.hskflashcard.data.model.CourseLevelInfo
@@ -30,6 +34,14 @@ interface CourseRepository {
 
     suspend fun setWritingBrushMode(mode: WritingBrushMode)
 
+    val coloringPlayMode: Flow<ColoringPlayMode>
+
+    suspend fun setColoringPlayMode(mode: ColoringPlayMode)
+
+    val coloringSoundEnabled: Flow<Boolean>
+
+    suspend fun setColoringSoundEnabled(enabled: Boolean)
+
     suspend fun getCourseLevels(): List<CourseLevelInfo>
 
     suspend fun getCourse(levelId: String): CourseData?
@@ -37,6 +49,8 @@ interface CourseRepository {
     suspend fun getAllAvailableCourses(): List<CourseData>
 
     suspend fun getRadicals(): List<RadicalItem>
+
+    suspend fun getColoringArtworks(): List<ColoringArtwork>
 
     suspend fun getLessonById(lessonId: String): Lesson?
 
@@ -58,6 +72,10 @@ interface CourseRepository {
 
     suspend fun recordStudyActivity()
 
+    suspend fun markColoringRegionFilled(artworkId: String, regionId: String)
+
+    suspend fun resetArtworkColoring(artworkId: String)
+
     suspend fun restoreProgress(incoming: CourseProgress, mode: BackupRestoreMode)
 
     suspend fun resetProgress()
@@ -67,6 +85,7 @@ class DefaultCourseRepository(
     private val courseDataSource: CourseDataSource,
     private val progressStorage: ProgressStorage,
     private val radicalDataSource: RadicalDataSource = EmptyRadicalDataSource,
+    private val coloringDataSource: ColoringDataSource = EmptyColoringDataSource,
     private val onProgressDataChanged: () -> Unit = {},
 ) : CourseRepository {
 
@@ -74,6 +93,7 @@ class DefaultCourseRepository(
     private var cachedAssetFiles: Set<String>? = null
     private val cachedCourses = mutableMapOf<String, CourseData>()
     private var cachedRadicals: List<RadicalItem>? = null
+    private var cachedColoringArtworks: List<ColoringArtwork>? = null
 
     override val selectedLevelId: Flow<String>
         get() = progressStorage.selectedLevelId
@@ -95,6 +115,20 @@ class DefaultCourseRepository(
 
     override suspend fun setWritingBrushMode(mode: WritingBrushMode) {
         progressStorage.setWritingBrushMode(mode)
+    }
+
+    override val coloringPlayMode: Flow<ColoringPlayMode>
+        get() = progressStorage.coloringPlayMode
+
+    override suspend fun setColoringPlayMode(mode: ColoringPlayMode) {
+        progressStorage.setColoringPlayMode(mode)
+    }
+
+    override val coloringSoundEnabled: Flow<Boolean>
+        get() = progressStorage.coloringSoundEnabled
+
+    override suspend fun setColoringSoundEnabled(enabled: Boolean) {
+        progressStorage.setColoringSoundEnabled(enabled)
     }
 
     private suspend fun getAvailableAssetFilesLocked(): Set<String> =
@@ -131,6 +165,12 @@ class DefaultCourseRepository(
     override suspend fun getRadicals(): List<RadicalItem> = cacheMutex.withLock {
         cachedRadicals ?: radicalDataSource.loadRadicals().also { loaded ->
             cachedRadicals = loaded
+        }
+    }
+
+    override suspend fun getColoringArtworks(): List<ColoringArtwork> = cacheMutex.withLock {
+        cachedColoringArtworks ?: coloringDataSource.loadArtworks().also { loaded ->
+            cachedColoringArtworks = loaded
         }
     }
 
@@ -178,6 +218,15 @@ class DefaultCourseRepository(
     override suspend fun recordStudyActivity() {
         progressStorage.recordStudyActivity()
         onProgressDataChanged()
+    }
+
+    override suspend fun markColoringRegionFilled(artworkId: String, regionId: String) {
+        progressStorage.markColoringRegionFilled(artworkId, regionId)
+        onProgressDataChanged()
+    }
+
+    override suspend fun resetArtworkColoring(artworkId: String) {
+        progressStorage.resetArtworkColoring(artworkId)
     }
 
     override suspend fun restoreProgress(incoming: CourseProgress, mode: BackupRestoreMode) {

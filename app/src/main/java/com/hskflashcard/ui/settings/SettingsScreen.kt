@@ -186,7 +186,7 @@ fun SettingsScreen(
             title = { Text(text = "Đặt lại toàn bộ tiến độ?") },
             text = {
                 Text(
-                    text = "Toàn bộ từ vựng đã thuộc, từ khó đã gắn sao, điểm ngữ pháp đã hiểu, bài tập ghép câu đã hoàn thành, kỷ lục Quiz, lịch ôn SRS và chuỗi ngày học sẽ bị xóa để bạn học lại từ đầu.",
+                    text = "Toàn bộ từ vựng đã thuộc, từ khó đã gắn sao, điểm ngữ pháp đã hiểu, bài tập ghép câu đã hoàn thành, kỷ lục Quiz, lịch ôn SRS, chuỗi ngày học và tiến độ tranh tô màu sẽ bị xóa để bạn học lại từ đầu.",
                 )
             },
             confirmButton = {
@@ -327,7 +327,7 @@ private fun BackupRestoreCard(
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = "Lưu toàn bộ từ đã thuộc, ngữ pháp, bài tập ghép câu, từ gắn sao, kỷ lục Quiz, lịch ôn SRS và chuỗi ngày học ra tệp JSON offline trên máy.",
+                text = "Lưu toàn bộ từ đã thuộc, ngữ pháp, bài tập ghép câu, từ gắn sao, kỷ lục Quiz, lịch ôn SRS, chuỗi ngày học và tranh tô màu ra tệp JSON offline trên máy.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -450,6 +450,9 @@ private fun RestorePreviewDialog(
                     "Chuỗi ngày học",
                     "${payload.studyStreak.currentStreak} ngày (kỷ lục ${payload.studyStreak.longestStreak})",
                 )
+                val artCount = payload.coloringProgress.count { it.value.isNotEmpty() }
+                val regionCount = payload.coloringProgress.values.sumOf { it.size }
+                PreviewStatRow("Tranh tô màu", "$artCount tranh ($regionCount mảng)")
 
                 Spacer(modifier = Modifier.height(10.dp))
 

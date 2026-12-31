@@ -24,6 +24,7 @@ class BackupManagerTest {
                 "l1_v1" to SrsCardState("l1_v1", intervalDays = 6, easeFactor = 2.5, repetitions = 2, nextReviewEpochDay = 20_010L),
             ),
             studyStreak = StudyStreakState(currentStreak = 4, longestStreak = 9, lastStudyEpochDay = 20_004L),
+            coloringProgress = mapOf("art_01_lantern" to setOf("r1", "r2")),
         )
         val encoded = BackupManager.encode(progress, exportedAtIso = "2026-12-31T05:30:00Z")
 
@@ -42,6 +43,25 @@ class BackupManagerTest {
         val decodedExtras = BackupManager.decode(withExtras)
         assertTrue(decodedExtras is BackupParseResult.Success)
         assertEquals(progress, (decodedExtras as BackupParseResult.Success).payload.toCourseProgress())
+
+        // Legacy Phase 7 backup JSON without coloringProgress field must decode cleanly with empty map.
+        val legacyPhase7Json = """
+            {
+              "schemaVersion": 1,
+              "exportedAtIso": "2026-12-30T10:00:00Z",
+              "learnedVocabIds": ["l1_v1"],
+              "understoodGrammarIds": [],
+              "completedExerciseIds": [],
+              "starredVocabIds": [],
+              "quizBestScores": {},
+              "srsStates": {},
+              "studyStreak": {"currentStreak": 2, "longestStreak": 5, "lastStudyEpochDay": 20000}
+            }
+        """.trimIndent()
+        val legacyDecoded = BackupManager.decode(legacyPhase7Json)
+        assertTrue(legacyDecoded is BackupParseResult.Success)
+        assertEquals(emptyMap<String, Set<String>>(), (legacyDecoded as BackupParseResult.Success).payload.coloringProgress)
+        assertEquals(setOf("l1_v1"), legacyDecoded.payload.learnedVocabIds)
     }
 
     @Test
@@ -77,6 +97,10 @@ class BackupManagerTest {
                 "only_curr" to SrsCardState("only_curr", intervalDays = 1, repetitions = 1, nextReviewEpochDay = 20_001L),
             ),
             studyStreak = StudyStreakState(currentStreak = 3, longestStreak = 12, lastStudyEpochDay = 20_005L),
+            coloringProgress = mapOf(
+                "art_1" to setOf("r1", "r2"),
+                "art_empty" to emptySet(),
+            ),
         )
         val incoming = CourseProgress(
             learnedVocabIds = setOf("b", "c"),
@@ -91,6 +115,10 @@ class BackupManagerTest {
                 "only_inc" to SrsCardState("only_inc", intervalDays = 4, repetitions = 1, nextReviewEpochDay = 20_004L),
             ),
             studyStreak = StudyStreakState(currentStreak = 5, longestStreak = 7, lastStudyEpochDay = 20_006L),
+            coloringProgress = mapOf(
+                "art_1" to setOf("r2", "r3"),
+                "art_2" to setOf("r9"),
+            ),
         )
 
         val merged = BackupManager.mergeProgress(current, incoming)
@@ -99,6 +127,13 @@ class BackupManagerTest {
         assertEquals(setOf("e1", "e2"), merged.completedExerciseIds)
         assertEquals(setOf("s1", "s2"), merged.starredVocabIds)
         assertEquals(mapOf("k1" to 8, "k2" to 9, "k3" to 6), merged.quizBestScores)
+        assertEquals(
+            mapOf(
+                "art_1" to setOf("r1", "r2", "r3"),
+                "art_2" to setOf("r9"),
+            ),
+            merged.coloringProgress,
+        )
 
         assertEquals(20_006L, merged.srsStates["w_day"]?.nextReviewEpochDay)
         assertEquals(3, merged.srsStates["w_rep"]?.repetitions)

@@ -8,4 +8,5 @@ data class CourseProgress(
     val quizBestScores: Map<String, Int> = emptyMap(),
     val srsStates: Map<String, SrsCardState> = emptyMap(),
     val studyStreak: StudyStreakState = StudyStreakState(),
+    val coloringProgress: Map<String, Set<String>> = emptyMap(),
 )

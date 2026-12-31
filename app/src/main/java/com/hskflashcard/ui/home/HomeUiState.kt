@@ -48,6 +48,10 @@ data class HomeUiState(
     val starredCount: Int = 0,
     val currentStreak: Int = 0,
     val longestStreak: Int = 0,
+    val coloringUnlockedCount: Int = 0,
+    val coloringTotalCount: Int = 0,
+    val coloringCompletedCount: Int = 0,
+    val coloringOverallPercent: Int = 0,
     val lessons: List<LessonProgressItem> = emptyList(),
     val errorMessage: String? = null,
 ) {

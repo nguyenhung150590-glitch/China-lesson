@@ -12,6 +12,12 @@ sealed class Screen(val route: String) {
 
     data object Radicals : Screen("radicals")
 
+    data object ColoringGallery : Screen("coloring")
+
+    data object ColoringCanvas : Screen("coloring/{$ARG_ARTWORK_ID}") {
+        fun createRoute(artworkId: String): String = "coloring/${Uri.encode(artworkId)}"
+    }
+
     data object WritingPad : Screen(
         "writing?$ARG_HANZI={$ARG_HANZI}" +
             "&$ARG_PINYIN={$ARG_PINYIN}" +
@@ -64,6 +70,7 @@ sealed class Screen(val route: String) {
 
     companion object {
         const val ARG_LESSON_ID = "lessonId"
+        const val ARG_ARTWORK_ID = "artworkId"
         const val ARG_HANZI = "hanzi"
         const val ARG_PINYIN = "pinyin"
         const val ARG_HAN_VIET = "hanViet"

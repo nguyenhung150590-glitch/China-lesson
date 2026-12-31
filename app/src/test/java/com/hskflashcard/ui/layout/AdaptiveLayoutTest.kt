@@ -41,10 +41,20 @@ class AdaptiveLayoutTest {
         assertEquals(1, catalogGridColumns(AppWindowLayout.MEDIUM))
         assertEquals(2, catalogGridColumns(AppWindowLayout.EXPANDED))
 
+        assertEquals(1, coloringGalleryColumns(AppWindowLayout.COVER))
+        assertEquals(2, coloringGalleryColumns(AppWindowLayout.COMPACT))
+        assertEquals(2, coloringGalleryColumns(AppWindowLayout.MEDIUM))
+        assertEquals(3, coloringGalleryColumns(AppWindowLayout.EXPANDED))
+
         assertFalse(supportsSplitFlashcardScratchpad(AppWindowLayout.COVER))
         assertFalse(supportsSplitFlashcardScratchpad(AppWindowLayout.COMPACT))
         assertFalse(supportsSplitFlashcardScratchpad(AppWindowLayout.MEDIUM))
         assertTrue(supportsSplitFlashcardScratchpad(AppWindowLayout.EXPANDED))
+
+        assertFalse(supportsSplitColoringWorkspace(AppWindowLayout.COVER))
+        assertFalse(supportsSplitColoringWorkspace(AppWindowLayout.COMPACT))
+        assertFalse(supportsSplitColoringWorkspace(AppWindowLayout.MEDIUM))
+        assertTrue(supportsSplitColoringWorkspace(AppWindowLayout.EXPANDED))
 
         assertTrue(shouldUseQuizTwoByTwoGrid(AppWindowLayout.COVER))
         assertFalse(shouldUseQuizTwoByTwoGrid(AppWindowLayout.COMPACT))

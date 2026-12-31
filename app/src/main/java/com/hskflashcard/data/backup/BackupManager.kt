@@ -93,6 +93,17 @@ object BackupManager {
             }
         }
 
+        val mergedColoringProgress = buildMap {
+            val allArtworkIds = current.coloringProgress.keys + incoming.coloringProgress.keys
+            for (artworkId in allArtworkIds) {
+                val union = current.coloringProgress[artworkId].orEmpty() +
+                    incoming.coloringProgress[artworkId].orEmpty()
+                if (union.isNotEmpty()) {
+                    put(artworkId, union)
+                }
+            }
+        }
+
         return CourseProgress(
             learnedVocabIds = current.learnedVocabIds + incoming.learnedVocabIds,
             understoodGrammarIds = current.understoodGrammarIds + incoming.understoodGrammarIds,
@@ -101,6 +112,7 @@ object BackupManager {
             quizBestScores = mergedQuizScores,
             srsStates = mergedSrsStates,
             studyStreak = mergeStreak(current.studyStreak, incoming.studyStreak),
+            coloringProgress = mergedColoringProgress,
         )
     }
 

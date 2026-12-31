@@ -60,7 +60,17 @@ fun catalogGridColumns(layout: AppWindowLayout): Int = when (layout) {
     -> 1
 }
 
+fun coloringGalleryColumns(layout: AppWindowLayout): Int = when (layout) {
+    AppWindowLayout.COVER -> 1
+    AppWindowLayout.COMPACT -> 2
+    AppWindowLayout.MEDIUM -> 2
+    AppWindowLayout.EXPANDED -> 3
+}
+
 fun supportsSplitFlashcardScratchpad(layout: AppWindowLayout): Boolean =
+    layout == AppWindowLayout.EXPANDED
+
+fun supportsSplitColoringWorkspace(layout: AppWindowLayout): Boolean =
     layout == AppWindowLayout.EXPANDED
 
 fun shouldUseQuizTwoByTwoGrid(layout: AppWindowLayout): Boolean =

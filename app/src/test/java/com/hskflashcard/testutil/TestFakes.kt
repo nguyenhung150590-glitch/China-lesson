@@ -4,6 +4,11 @@ import com.hskflashcard.audio.TtsSpeaker
 import com.hskflashcard.audio.TtsStatus
 import com.hskflashcard.data.backup.BackupManager
 import com.hskflashcard.data.backup.BackupRestoreMode
+import com.hskflashcard.data.model.ArtworkUnlockType
+import com.hskflashcard.data.model.ColorPaletteItem
+import com.hskflashcard.data.model.ColorRegion
+import com.hskflashcard.data.model.ColoringArtwork
+import com.hskflashcard.data.model.ColoringPlayMode
 import com.hskflashcard.data.model.CourseData
 import com.hskflashcard.data.model.CourseLevelCatalog
 import com.hskflashcard.data.model.CourseLevelInfo
@@ -32,8 +37,11 @@ class FakeCourseRepository(
     initialProgress: CourseProgress = CourseProgress(),
     initialSelectedLevelId: String = CourseLevelCatalog.DEFAULT_LEVEL_ID,
     private val radicals: List<RadicalItem> = TestCourseFixtures.sampleRadicals,
+    private val coloringArtworks: List<ColoringArtwork> = emptyList(),
     initialWritingStylusOnly: Boolean = false,
     initialWritingBrushMode: WritingBrushMode = WritingBrushMode.CALLIGRAPHY,
+    initialColoringPlayMode: ColoringPlayMode = ColoringPlayMode.BY_RADICAL,
+    initialColoringSoundEnabled: Boolean = true,
     private val failOnLoad: Exception? = null,
     private val todayEpochDayProvider: () -> Long = { LocalDate.now().toEpochDay() },
 ) : CourseRepository {
@@ -42,8 +50,11 @@ class FakeCourseRepository(
         courseData: CourseData,
         initialProgress: CourseProgress = CourseProgress(),
         radicals: List<RadicalItem> = TestCourseFixtures.sampleRadicals,
+        coloringArtworks: List<ColoringArtwork> = emptyList(),
         initialWritingStylusOnly: Boolean = false,
         initialWritingBrushMode: WritingBrushMode = WritingBrushMode.CALLIGRAPHY,
+        initialColoringPlayMode: ColoringPlayMode = ColoringPlayMode.BY_RADICAL,
+        initialColoringSoundEnabled: Boolean = true,
         failOnLoad: Exception? = null,
         todayEpochDayProvider: () -> Long = { LocalDate.now().toEpochDay() },
     ) : this(
@@ -51,8 +62,11 @@ class FakeCourseRepository(
         initialProgress = initialProgress,
         initialSelectedLevelId = CourseLevelCatalog.DEFAULT_LEVEL_ID,
         radicals = radicals,
+        coloringArtworks = coloringArtworks,
         initialWritingStylusOnly = initialWritingStylusOnly,
         initialWritingBrushMode = initialWritingBrushMode,
+        initialColoringPlayMode = initialColoringPlayMode,
+        initialColoringSoundEnabled = initialColoringSoundEnabled,
         failOnLoad = failOnLoad,
         todayEpochDayProvider = todayEpochDayProvider,
     )
@@ -61,6 +75,8 @@ class FakeCourseRepository(
     private val selectedLevelState = MutableStateFlow(initialSelectedLevelId)
     private val writingStylusOnlyState = MutableStateFlow(initialWritingStylusOnly)
     private val writingBrushModeState = MutableStateFlow(initialWritingBrushMode)
+    private val coloringPlayModeState = MutableStateFlow(initialColoringPlayMode)
+    private val coloringSoundEnabledState = MutableStateFlow(initialColoringSoundEnabled)
 
     var resetCount: Int = 0
         private set
@@ -88,6 +104,18 @@ class FakeCourseRepository(
         writingBrushModeState.value = mode
     }
 
+    override val coloringPlayMode: Flow<ColoringPlayMode> = coloringPlayModeState
+
+    override suspend fun setColoringPlayMode(mode: ColoringPlayMode) {
+        coloringPlayModeState.value = mode
+    }
+
+    override val coloringSoundEnabled: Flow<Boolean> = coloringSoundEnabledState
+
+    override suspend fun setColoringSoundEnabled(enabled: Boolean) {
+        coloringSoundEnabledState.value = enabled
+    }
+
     override suspend fun getCourseLevels(): List<CourseLevelInfo> {
         failOnLoad?.let { throw it }
         return CourseLevelCatalog.supportedLevels.map { level ->
@@ -108,6 +136,11 @@ class FakeCourseRepository(
     override suspend fun getRadicals(): List<RadicalItem> {
         failOnLoad?.let { throw it }
         return radicals
+    }
+
+    override suspend fun getColoringArtworks(): List<ColoringArtwork> {
+        failOnLoad?.let { throw it }
+        return coloringArtworks
     }
 
     override suspend fun getLessonById(lessonId: String): Lesson? {
@@ -200,6 +233,24 @@ class FakeCourseRepository(
             current.copy(
                 studyStreak = StreakCalculator.recordActivity(current.studyStreak, today),
             )
+        }
+    }
+
+    override suspend fun markColoringRegionFilled(artworkId: String, regionId: String) {
+        if (artworkId.isBlank() || regionId.isBlank()) return
+        val today = todayEpochDayProvider()
+        progressState.update { current ->
+            val updatedRegions = current.coloringProgress[artworkId].orEmpty() + regionId
+            current.copy(
+                coloringProgress = current.coloringProgress + (artworkId to updatedRegions),
+                studyStreak = StreakCalculator.recordActivity(current.studyStreak, today),
+            )
+        }
+    }
+
+    override suspend fun resetArtworkColoring(artworkId: String) {
+        progressState.update { current ->
+            current.copy(coloringProgress = current.coloringProgress - artworkId)
         }
     }
 
@@ -460,6 +511,51 @@ object TestCourseFixtures {
             strokeCount = 4,
             meaningVi = "Nước, chất lỏng",
             exampleChars = listOf("汉", "洗"),
+        ),
+    )
+
+    private val samplePalette = listOf(
+        ColorPaletteItem(1, "#D93829", "红", "hóng", "Đỏ"),
+        ColorPaletteItem(2, "#4A90B8", "蓝", "lán", "Xanh"),
+    )
+
+    private val sampleRegions = listOf(
+        ColorRegion("r1", 1, "M 0 0 L 500 0 L 500 500 L 0 500 Z", 250f, 250f),
+        ColorRegion("r2", 1, "M 500 0 L 1000 0 L 1000 500 L 500 500 Z", 750f, 250f),
+        ColorRegion("r3", 2, "M 0 500 L 500 500 L 500 1000 L 0 1000 Z", 250f, 750f),
+        ColorRegion("r4", 2, "M 500 500 L 1000 500 L 1000 1000 L 500 1000 Z", 750f, 750f),
+    )
+
+    val sampleColoringArtworks = listOf(
+        ColoringArtwork(
+            id = "art_free",
+            titleHanzi = "红灯笼",
+            titlePinyin = "Hóng dēnglong",
+            titleVi = "Đèn lồng đỏ",
+            unlockType = ArtworkUnlockType.FREE,
+            unlockThreshold = 0,
+            palette = samplePalette,
+            regions = sampleRegions,
+        ),
+        ColoringArtwork(
+            id = "art_lesson_1",
+            titleHanzi = "中国茶",
+            titlePinyin = "Zhōngguó chá",
+            titleVi = "Ấm trà",
+            unlockType = ArtworkUnlockType.COMPLETED_LESSONS,
+            unlockThreshold = 1,
+            palette = samplePalette,
+            regions = sampleRegions,
+        ),
+        ColoringArtwork(
+            id = "art_streak_3",
+            titleHanzi = "古亭",
+            titlePinyin = "Gǔtíng",
+            titleVi = "Đình cổ",
+            unlockType = ArtworkUnlockType.STREAK_DAYS,
+            unlockThreshold = 3,
+            palette = samplePalette,
+            regions = sampleRegions,
         ),
     )
 }

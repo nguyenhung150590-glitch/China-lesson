@@ -345,4 +345,65 @@ class ProgressDataStoreTest {
         }
         assertEquals(com.hskflashcard.data.model.WritingBrushMode.CALLIGRAPHY, storage.writingBrushMode.first())
     }
+
+    @Test
+    fun coloringProgressTracksStreakWithoutSrsSupportsResetRestoreAndLocalPrefsSurvive() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { tempFolder.newFile("progress_coloring.preferences_pb") },
+        )
+        val storage = ProgressDataStore(dataStore) { 20_005L }
+
+        assertEquals(com.hskflashcard.data.model.ColoringPlayMode.BY_RADICAL, storage.coloringPlayMode.first())
+        assertTrue(storage.coloringSoundEnabled.first())
+
+        storage.setColoringPlayMode(com.hskflashcard.data.model.ColoringPlayMode.RELAX_NUMBER)
+        storage.setColoringSoundEnabled(false)
+        storage.markColoringRegionFilled("art_01", "r1")
+        storage.markColoringRegionFilled("art_01", "r2")
+        storage.markColoringRegionFilled("art_02", "r9")
+
+        var progress = storage.progress.first()
+        assertEquals(
+            mapOf("art_01" to setOf("r1", "r2"), "art_02" to setOf("r9")),
+            progress.coloringProgress,
+        )
+        assertTrue(progress.srsStates.isEmpty())
+        assertEquals(StudyStreakState(1, 1, 20_005L), progress.studyStreak)
+
+        storage.resetArtworkColoring("art_01")
+        progress = storage.progress.first()
+        assertEquals(mapOf("art_02" to setOf("r9")), progress.coloringProgress)
+
+        storage.restoreProgress(
+            CourseProgress(coloringProgress = mapOf("art_02" to setOf("r10"), "art_03" to setOf("r1"))),
+            BackupRestoreMode.MERGE,
+        )
+        assertEquals(
+            mapOf("art_02" to setOf("r9", "r10"), "art_03" to setOf("r1")),
+            storage.progress.first().coloringProgress,
+        )
+
+        storage.restoreProgress(CourseProgress(), BackupRestoreMode.REPLACE)
+        assertEquals(emptyMap<String, Set<String>>(), storage.progress.first().coloringProgress)
+        // Local coloring UI prefs must survive both REPLACE and resetProgress().
+        assertEquals(com.hskflashcard.data.model.ColoringPlayMode.RELAX_NUMBER, storage.coloringPlayMode.first())
+        assertFalse(storage.coloringSoundEnabled.first())
+
+        storage.markColoringRegionFilled("art_01", "r1")
+        storage.resetProgress()
+        assertEquals(CourseProgress(), storage.progress.first())
+        assertEquals(com.hskflashcard.data.model.ColoringPlayMode.RELAX_NUMBER, storage.coloringPlayMode.first())
+        assertFalse(storage.coloringSoundEnabled.first())
+
+        // Corrupt JSON keys fall back safely.
+        dataStore.updateData { prefs ->
+            prefs.toMutablePreferences().apply {
+                this[ProgressDataStore.COLORING_PROGRESS_JSON_KEY] = "{broken"
+                this[ProgressDataStore.COLORING_PLAY_MODE_KEY] = "INVALID_MODE"
+            }
+        }
+        assertEquals(emptyMap<String, Set<String>>(), storage.progress.first().coloringProgress)
+        assertEquals(com.hskflashcard.data.model.ColoringPlayMode.BY_RADICAL, storage.coloringPlayMode.first())
+    }
 }

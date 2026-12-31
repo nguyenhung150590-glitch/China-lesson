@@ -12,6 +12,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.hskflashcard.di.AppContainer
+import com.hskflashcard.ui.coloring.ColoringCanvasScreen
+import com.hskflashcard.ui.coloring.ColoringCanvasViewModel
+import com.hskflashcard.ui.coloring.ColoringGalleryScreen
+import com.hskflashcard.ui.coloring.ColoringGalleryViewModel
 import com.hskflashcard.ui.dictionary.DictionaryScreen
 import com.hskflashcard.ui.dictionary.DictionaryViewModel
 import com.hskflashcard.ui.exercise.SentenceExerciseScreen
@@ -72,6 +76,9 @@ fun AppNavHost(
                 onOpenRadicals = {
                     navController.navigate(Screen.Radicals.route)
                 },
+                onOpenColoringGallery = {
+                    navController.navigate(Screen.ColoringGallery.route)
+                },
                 onRefreshDate = viewModel::refreshDate,
             )
         }
@@ -124,6 +131,51 @@ fun AppNavHost(
                         ),
                     )
                 },
+            )
+        }
+
+        composable(route = Screen.ColoringGallery.route) {
+            val viewModel: ColoringGalleryViewModel = viewModel(
+                factory = appContainer.coloringGalleryViewModelFactory(),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            ColoringGalleryScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onOpenArtwork = { artworkId ->
+                    navController.navigate(Screen.ColoringCanvas.createRoute(artworkId))
+                },
+                onRefreshDate = viewModel::refreshDate,
+            )
+        }
+
+        composable(
+            route = Screen.ColoringCanvas.route,
+            arguments = listOf(navArgument(Screen.ARG_ARTWORK_ID) { type = NavType.StringType }),
+        ) { backStackEntry ->
+            val artworkId = backStackEntry.arguments?.getString(Screen.ARG_ARTWORK_ID).orEmpty()
+            val viewModel: ColoringCanvasViewModel = viewModel(
+                key = "coloring_$artworkId",
+                factory = appContainer.coloringCanvasViewModelFactory(artworkId),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            ColoringCanvasScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onSelectPlayMode = viewModel::selectPlayMode,
+                onToggleSound = viewModel::toggleSoundEnabled,
+                onToggleHighlightActive = viewModel::toggleHighlightActiveRegions,
+                onToggleGlideFill = viewModel::toggleGlideFill,
+                onSelectColor = viewModel::selectColor,
+                onRegionInteracted = viewModel::onRegionInteracted,
+                onRequestHint = viewModel::requestHint,
+                onClearHintTarget = viewModel::clearHintTarget,
+                onDismissWrongTapPill = viewModel::dismissWrongTapPill,
+                onSpeakNormal = viewModel::speakTextNormal,
+                onSpeakSlow = viewModel::speakTextSlow,
+                onResetArtwork = viewModel::resetArtwork,
             )
         }
 

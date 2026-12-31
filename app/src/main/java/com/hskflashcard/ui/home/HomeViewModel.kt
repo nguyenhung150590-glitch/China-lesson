@@ -2,13 +2,16 @@ package com.hskflashcard.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hskflashcard.data.model.ColoringArtwork
 import com.hskflashcard.data.model.CourseData
 import com.hskflashcard.data.model.CourseLevelCatalog
 import com.hskflashcard.data.model.CourseLevelInfo
 import com.hskflashcard.data.model.CourseProgress
 import com.hskflashcard.data.repository.CourseRepository
+import com.hskflashcard.domain.coloring.ColoringLogic
 import com.hskflashcard.domain.srs.StreakCalculator
 import java.time.LocalDate
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -50,6 +53,7 @@ class HomeViewModel(
                     .flatMap { it.vocabularies }
                     .map { it.id }
                     .toSet()
+                val coloringArtworks = courseRepository.getColoringArtworks()
 
                 combine(
                     courseRepository.selectedLevelId,
@@ -61,6 +65,7 @@ class HomeViewModel(
                         selectedLevelId = selectedLevelId,
                         coursesByLevelId = coursesByLevelId,
                         allAvailableVocabIds = allAvailableVocabIds,
+                        coloringArtworks = coloringArtworks,
                         progress = progress,
                         todayEpochDay = todayEpochDay,
                     )
@@ -94,6 +99,7 @@ class HomeViewModel(
         selectedLevelId: String,
         coursesByLevelId: Map<String, CourseData>,
         allAvailableVocabIds: Set<String>,
+        coloringArtworks: List<ColoringArtwork>,
         progress: CourseProgress,
         todayEpochDay: Long,
     ): HomeUiState {
@@ -134,6 +140,29 @@ class HomeViewModel(
             todayEpochDay = todayEpochDay,
         )
 
+        val completedLessonsCount = ColoringLogic.countCompletedLessons(
+            courses = coursesByLevelId.values.toList(),
+            progress = progress,
+        )
+        val achievedStreak = ColoringLogic.achievedStreakDays(progress.studyStreak, todayEpochDay)
+        val coloringUnlockedCount = coloringArtworks.count { artwork ->
+            ColoringLogic.evaluateUnlock(artwork, completedLessonsCount, achievedStreak).isUnlocked
+        }
+        val coloringCompletedCount = coloringArtworks.count { artwork ->
+            ColoringLogic.isArtworkCompleted(artwork, progress.coloringProgress[artwork.id].orEmpty())
+        }
+        val totalRegionsAll = coloringArtworks.sumOf { it.regions.size }
+        val filledRegionsAll = coloringArtworks.sumOf { artwork ->
+            ColoringLogic.filledCount(artwork, progress.coloringProgress[artwork.id].orEmpty())
+        }
+        val coloringOverallPercent = if (totalRegionsAll == 0) {
+            0
+        } else if (filledRegionsAll >= totalRegionsAll) {
+            100
+        } else {
+            ((filledRegionsAll * 100f) / totalRegionsAll).roundToInt().coerceIn(0, 99)
+        }
+
         return HomeUiState(
             isLoading = false,
             levels = levels,
@@ -153,6 +182,10 @@ class HomeViewModel(
             starredCount = starredCount,
             currentStreak = effectiveStreak,
             longestStreak = progress.studyStreak.longestStreak,
+            coloringUnlockedCount = coloringUnlockedCount,
+            coloringTotalCount = coloringArtworks.size,
+            coloringCompletedCount = coloringCompletedCount,
+            coloringOverallPercent = coloringOverallPercent,
             lessons = lessonItems,
             errorMessage = null,
         )

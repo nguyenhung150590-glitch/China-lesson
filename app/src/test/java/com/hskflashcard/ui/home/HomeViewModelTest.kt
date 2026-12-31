@@ -211,4 +211,29 @@ class HomeViewModelTest {
         assertEquals(2, hsk2State.dueSrsCount)
         assertEquals(2, hsk2State.starredCount)
     }
+
+    @Test
+    fun coloringSummaryReflectsUnlocksAndCompletionPercentAcrossCourses() = runTest {
+        val repository = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            coloringArtworks = TestCourseFixtures.sampleColoringArtworks,
+            initialProgress = CourseProgress(
+                completedExerciseIds = setOf("l3_s1"),
+                coloringProgress = mapOf(
+                    TestCourseFixtures.sampleColoringArtworks[0].id to setOf("r1", "r2", "r3", "r4"),
+                    TestCourseFixtures.sampleColoringArtworks[1].id to setOf("r1", "r2"),
+                ),
+            ),
+            todayEpochDayProvider = { 20_000L },
+        )
+
+        val viewModel = HomeViewModel(repository) { 20_000L }
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertEquals(2, state.coloringUnlockedCount) // free + lesson 1 completed
+        assertEquals(3, state.coloringTotalCount)
+        assertEquals(1, state.coloringCompletedCount)
+        assertEquals(50, state.coloringOverallPercent) // 6 of 12 regions across 3 sample artworks
+    }
 }

@@ -6,12 +6,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.hskflashcard.audio.ChineseTtsHelper
 import com.hskflashcard.audio.TtsSpeaker
+import com.hskflashcard.data.local.ColoringAssetDataSource
 import com.hskflashcard.data.local.CourseAssetDataSource
 import com.hskflashcard.data.local.ProgressDataStore
 import com.hskflashcard.data.local.RadicalAssetDataSource
 import com.hskflashcard.data.local.progressPreferencesDataStore
 import com.hskflashcard.data.repository.CourseRepository
 import com.hskflashcard.data.repository.DefaultCourseRepository
+import com.hskflashcard.ui.coloring.ColoringCanvasViewModel
+import com.hskflashcard.ui.coloring.ColoringGalleryViewModel
 import com.hskflashcard.ui.dictionary.DictionaryViewModel
 import com.hskflashcard.ui.exercise.SentenceExerciseViewModel
 import com.hskflashcard.ui.flashcard.FlashcardDeckSource
@@ -38,6 +41,10 @@ interface AppContainer {
     fun settingsViewModelFactory(): ViewModelProvider.Factory
 
     fun radicalsViewModelFactory(): ViewModelProvider.Factory
+
+    fun coloringGalleryViewModelFactory(): ViewModelProvider.Factory
+
+    fun coloringCanvasViewModelFactory(artworkId: String): ViewModelProvider.Factory
 
     fun writingPadViewModelFactory(target: WritingTarget): ViewModelProvider.Factory
 
@@ -66,6 +73,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
             courseDataSource = CourseAssetDataSource(appContext),
             progressStorage = ProgressDataStore(appContext.progressPreferencesDataStore),
             radicalDataSource = RadicalAssetDataSource(appContext),
+            coloringDataSource = ColoringAssetDataSource(appContext),
             onProgressDataChanged = { FlashcardWidgetUpdater.requestUpdate(appContext) },
         )
     }
@@ -106,6 +114,23 @@ class DefaultAppContainer(context: Context) : AppContainer {
             )
         }
     }
+
+    override fun coloringGalleryViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            ColoringGalleryViewModel(courseRepository = courseRepository)
+        }
+    }
+
+    override fun coloringCanvasViewModelFactory(artworkId: String): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                ColoringCanvasViewModel(
+                    artworkId = artworkId,
+                    courseRepository = courseRepository,
+                    ttsSpeaker = ttsSpeaker,
+                )
+            }
+        }
 
     override fun writingPadViewModelFactory(target: WritingTarget): ViewModelProvider.Factory =
         viewModelFactory {

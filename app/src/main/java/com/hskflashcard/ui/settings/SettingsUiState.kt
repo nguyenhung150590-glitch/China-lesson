@@ -23,5 +23,6 @@ data class SettingsUiState(
             progress.starredVocabIds.isNotEmpty() ||
             progress.quizBestScores.isNotEmpty() ||
             progress.srsStates.isNotEmpty() ||
-            progress.studyStreak.lastStudyEpochDay != null
+            progress.studyStreak.lastStudyEpochDay != null ||
+            progress.coloringProgress.values.any { it.isNotEmpty() }
 }

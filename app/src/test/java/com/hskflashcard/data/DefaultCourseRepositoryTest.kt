@@ -2,9 +2,15 @@ package com.hskflashcard.data
 
 import com.hskflashcard.data.backup.BackupManager
 import com.hskflashcard.data.backup.BackupRestoreMode
+import com.hskflashcard.data.local.ColoringDataSource
 import com.hskflashcard.data.local.CourseDataSource
 import com.hskflashcard.data.local.ProgressStorage
 import com.hskflashcard.data.local.RadicalDataSource
+import com.hskflashcard.data.model.ArtworkUnlockType
+import com.hskflashcard.data.model.ColorPaletteItem
+import com.hskflashcard.data.model.ColorRegion
+import com.hskflashcard.data.model.ColoringArtwork
+import com.hskflashcard.data.model.ColoringPlayMode
 import com.hskflashcard.data.model.CourseData
 import com.hskflashcard.data.model.CourseLevelCatalog
 import com.hskflashcard.data.model.CourseProgress
@@ -59,11 +65,25 @@ class DefaultCourseRepositoryTest {
         }
     }
 
+    private class FakeColoringDataSource(
+        private val items: List<ColoringArtwork>,
+    ) : ColoringDataSource {
+        var loadCalls: Int = 0
+            private set
+
+        override suspend fun loadArtworks(): List<ColoringArtwork> {
+            loadCalls += 1
+            return items
+        }
+    }
+
     private class FakeProgressStorage : ProgressStorage {
         private val state = MutableStateFlow(CourseProgress())
         private val selectedLevelState = MutableStateFlow(CourseLevelCatalog.DEFAULT_LEVEL_ID)
         private val stylusOnlyState = MutableStateFlow(false)
         private val brushModeState = MutableStateFlow(WritingBrushMode.CALLIGRAPHY)
+        private val coloringModeState = MutableStateFlow(ColoringPlayMode.BY_RADICAL)
+        private val coloringSoundState = MutableStateFlow(true)
         var srsReviewCount: Int = 0
             private set
         var studyActivityCount: Int = 0
@@ -88,6 +108,18 @@ class DefaultCourseRepositoryTest {
 
         override suspend fun setWritingBrushMode(mode: WritingBrushMode) {
             brushModeState.value = mode
+        }
+
+        override val coloringPlayMode: Flow<ColoringPlayMode> = coloringModeState
+
+        override suspend fun setColoringPlayMode(mode: ColoringPlayMode) {
+            coloringModeState.value = mode
+        }
+
+        override val coloringSoundEnabled: Flow<Boolean> = coloringSoundState
+
+        override suspend fun setColoringSoundEnabled(enabled: Boolean) {
+            coloringSoundState.value = enabled
         }
 
         override val progress: Flow<CourseProgress> = state
@@ -153,6 +185,22 @@ class DefaultCourseRepositoryTest {
             studyActivityCount += 1
             state.update { current ->
                 current.copy(studyStreak = StreakCalculator.recordActivity(current.studyStreak, 20_000L))
+            }
+        }
+
+        override suspend fun markColoringRegionFilled(artworkId: String, regionId: String) {
+            state.update { current ->
+                val updatedRegions = current.coloringProgress[artworkId].orEmpty() + regionId
+                current.copy(
+                    coloringProgress = current.coloringProgress + (artworkId to updatedRegions),
+                    studyStreak = StreakCalculator.recordActivity(current.studyStreak, 20_000L),
+                )
+            }
+        }
+
+        override suspend fun resetArtworkColoring(artworkId: String) {
+            state.update { current ->
+                current.copy(coloringProgress = current.coloringProgress - artworkId)
             }
         }
 
@@ -360,9 +408,48 @@ class DefaultCourseRepositoryTest {
         repository.toggleStarredVocab("l2_v1")
         repository.recordSrsReview("l2_v2", SrsRating.GOOD)
         repository.recordStudyActivity()
+        repository.markColoringRegionFilled("art_01", "r1")
         repository.restoreProgress(CourseProgress(learnedVocabIds = setOf("l3_v1")), BackupRestoreMode.MERGE)
         repository.resetProgress()
 
-        assertEquals(6, notifications)
+        assertEquals(7, notifications)
+    }
+
+    @Test
+    fun getColoringArtworksCachesResultAndColoringPrefsSurviveReset() = runTest {
+        val sampleArtworks = listOf(
+            ColoringArtwork(
+                id = "art_01",
+                titleHanzi = "红灯笼",
+                titlePinyin = "Hóng dēnglong",
+                titleVi = "Đèn lồng đỏ",
+                unlockType = ArtworkUnlockType.FREE,
+                palette = listOf(ColorPaletteItem(1, "#D93829", "红", "hóng", "Đỏ")),
+                regions = listOf(ColorRegion("r1", 1, "M 0 0 L 100 0 L 100 100 L 0 100 Z", 50f, 50f)),
+            ),
+        )
+        val coloringDataSource = FakeColoringDataSource(sampleArtworks)
+        val repository = DefaultCourseRepository(
+            courseDataSource = FakeCourseDataSource(mapOf("hsk1_course.json" to hsk1Course)),
+            progressStorage = FakeProgressStorage(),
+            coloringDataSource = coloringDataSource,
+        )
+
+        assertEquals(sampleArtworks, repository.getColoringArtworks())
+        assertEquals(sampleArtworks, repository.getColoringArtworks())
+        assertEquals(1, coloringDataSource.loadCalls)
+
+        assertEquals(ColoringPlayMode.BY_RADICAL, repository.coloringPlayMode.first())
+        assertTrue(repository.coloringSoundEnabled.first())
+
+        repository.setColoringPlayMode(ColoringPlayMode.BY_VOCAB)
+        repository.setColoringSoundEnabled(false)
+        repository.markColoringRegionFilled("art_01", "r1")
+        assertEquals(mapOf("art_01" to setOf("r1")), repository.progress.first().coloringProgress)
+
+        repository.resetProgress()
+        assertEquals(CourseProgress(), repository.progress.first())
+        assertEquals(ColoringPlayMode.BY_VOCAB, repository.coloringPlayMode.first())
+        assertFalse(repository.coloringSoundEnabled.first())
     }
 }
