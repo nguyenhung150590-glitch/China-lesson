@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">HSK 1 Flashcard</string>
+    <string name="widget_flashcard_label">HSK Flashcard</string>
+    <string name="widget_flashcard_description">Ôn nhanh Flashcard HSK trên màn hình ngoài và màn hình chính</string>
+    <string name="widget_front_hint">Chạm để xem nghĩa</string>
+    <string name="widget_btn_flip">Lật</string>
+    <string name="widget_btn_good">Đã nhớ</string>
+    <string name="widget_btn_next">Tiếp</string>
+    <string name="widget_empty_message">Chưa có dữ liệu từ vựng.\nChạm để mở ứng dụng.</string>
 </resources>

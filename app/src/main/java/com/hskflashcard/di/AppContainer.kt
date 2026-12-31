@@ -25,6 +25,7 @@ import com.hskflashcard.ui.radicals.RadicalsViewModel
 import com.hskflashcard.ui.settings.SettingsViewModel
 import com.hskflashcard.ui.writing.WritingPadViewModel
 import com.hskflashcard.ui.writing.WritingTarget
+import com.hskflashcard.widget.FlashcardWidgetUpdater
 
 interface AppContainer {
     val courseRepository: CourseRepository
@@ -65,6 +66,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
             courseDataSource = CourseAssetDataSource(appContext),
             progressStorage = ProgressDataStore(appContext.progressPreferencesDataStore),
             radicalDataSource = RadicalAssetDataSource(appContext),
+            onProgressDataChanged = { FlashcardWidgetUpdater.requestUpdate(appContext) },
         )
     }
 

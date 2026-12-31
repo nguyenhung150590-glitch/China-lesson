@@ -67,6 +67,7 @@ class DefaultCourseRepository(
     private val courseDataSource: CourseDataSource,
     private val progressStorage: ProgressStorage,
     private val radicalDataSource: RadicalDataSource = EmptyRadicalDataSource,
+    private val onProgressDataChanged: () -> Unit = {},
 ) : CourseRepository {
 
     private val cacheMutex = Mutex()
@@ -79,6 +80,7 @@ class DefaultCourseRepository(
 
     override suspend fun setSelectedLevelId(levelId: String) {
         progressStorage.setSelectedLevelId(levelId)
+        onProgressDataChanged()
     }
 
     override val writingStylusOnly: Flow<Boolean>
@@ -161,6 +163,7 @@ class DefaultCourseRepository(
 
     override suspend fun toggleStarredVocab(vocabId: String) {
         progressStorage.toggleStarredVocab(vocabId)
+        onProgressDataChanged()
     }
 
     override suspend fun recordQuizScore(scoreKey: String, score: Int) {
@@ -169,17 +172,21 @@ class DefaultCourseRepository(
 
     override suspend fun recordSrsReview(vocabId: String, rating: SrsRating) {
         progressStorage.recordSrsReview(vocabId, rating)
+        onProgressDataChanged()
     }
 
     override suspend fun recordStudyActivity() {
         progressStorage.recordStudyActivity()
+        onProgressDataChanged()
     }
 
     override suspend fun restoreProgress(incoming: CourseProgress, mode: BackupRestoreMode) {
         progressStorage.restoreProgress(incoming, mode)
+        onProgressDataChanged()
     }
 
     override suspend fun resetProgress() {
         progressStorage.resetProgress()
+        onProgressDataChanged()
     }
 }

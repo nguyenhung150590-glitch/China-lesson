@@ -346,4 +346,23 @@ class DefaultCourseRepositoryTest {
         assertTrue(repository.writingStylusOnly.first())
         assertEquals(WritingBrushMode.PEN, repository.writingBrushMode.first())
     }
+
+    @Test
+    fun onProgressDataChangedFiresForWidgetRelevantMutations() = runTest {
+        var notifications = 0
+        val repository = DefaultCourseRepository(
+            courseDataSource = FakeCourseDataSource(mapOf("hsk1_course.json" to hsk1Course)),
+            progressStorage = FakeProgressStorage(),
+            onProgressDataChanged = { notifications += 1 },
+        )
+
+        repository.setSelectedLevelId("hsk2")
+        repository.toggleStarredVocab("l2_v1")
+        repository.recordSrsReview("l2_v2", SrsRating.GOOD)
+        repository.recordStudyActivity()
+        repository.restoreProgress(CourseProgress(learnedVocabIds = setOf("l3_v1")), BackupRestoreMode.MERGE)
+        repository.resetProgress()
+
+        assertEquals(6, notifications)
+    }
 }
