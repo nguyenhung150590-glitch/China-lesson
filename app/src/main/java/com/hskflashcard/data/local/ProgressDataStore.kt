@@ -26,6 +26,8 @@ interface ProgressStorage {
 
     suspend fun markExerciseCompleted(exerciseId: String)
 
+    suspend fun toggleStarredVocab(vocabId: String)
+
     suspend fun resetProgress()
 }
 
@@ -46,6 +48,7 @@ class ProgressDataStore(
                 learnedVocabIds = preferences[LEARNED_VOCAB_IDS_KEY].orEmpty(),
                 understoodGrammarIds = preferences[UNDERSTOOD_GRAMMAR_IDS_KEY].orEmpty(),
                 completedExerciseIds = preferences[COMPLETED_EXERCISE_IDS_KEY].orEmpty(),
+                starredVocabIds = preferences[STARRED_VOCAB_IDS_KEY].orEmpty(),
             )
         }
 
@@ -74,11 +77,23 @@ class ProgressDataStore(
         }
     }
 
+    override suspend fun toggleStarredVocab(vocabId: String) {
+        dataStore.edit { preferences ->
+            val current = preferences[STARRED_VOCAB_IDS_KEY].orEmpty()
+            preferences[STARRED_VOCAB_IDS_KEY] = if (vocabId in current) {
+                current - vocabId
+            } else {
+                current + vocabId
+            }
+        }
+    }
+
     override suspend fun resetProgress() {
         dataStore.edit { preferences ->
             preferences.remove(LEARNED_VOCAB_IDS_KEY)
             preferences.remove(UNDERSTOOD_GRAMMAR_IDS_KEY)
             preferences.remove(COMPLETED_EXERCISE_IDS_KEY)
+            preferences.remove(STARRED_VOCAB_IDS_KEY)
         }
     }
 
@@ -86,5 +101,6 @@ class ProgressDataStore(
         val LEARNED_VOCAB_IDS_KEY = stringSetPreferencesKey("learned_vocab_ids")
         val UNDERSTOOD_GRAMMAR_IDS_KEY = stringSetPreferencesKey("understood_grammar_ids")
         val COMPLETED_EXERCISE_IDS_KEY = stringSetPreferencesKey("completed_exercise_ids")
+        val STARRED_VOCAB_IDS_KEY = stringSetPreferencesKey("starred_vocab_ids")
     }
 }

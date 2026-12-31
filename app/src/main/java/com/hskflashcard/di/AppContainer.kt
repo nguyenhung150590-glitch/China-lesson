@@ -11,7 +11,9 @@ import com.hskflashcard.data.local.ProgressDataStore
 import com.hskflashcard.data.local.progressPreferencesDataStore
 import com.hskflashcard.data.repository.CourseRepository
 import com.hskflashcard.data.repository.DefaultCourseRepository
+import com.hskflashcard.ui.dictionary.DictionaryViewModel
 import com.hskflashcard.ui.exercise.SentenceExerciseViewModel
+import com.hskflashcard.ui.flashcard.FlashcardDeckSource
 import com.hskflashcard.ui.flashcard.FlashcardViewModel
 import com.hskflashcard.ui.grammar.GrammarViewModel
 import com.hskflashcard.ui.home.HomeViewModel
@@ -23,9 +25,13 @@ interface AppContainer {
 
     fun homeViewModelFactory(): ViewModelProvider.Factory
 
+    fun dictionaryViewModelFactory(): ViewModelProvider.Factory
+
     fun lessonDetailViewModelFactory(lessonId: String): ViewModelProvider.Factory
 
     fun flashcardViewModelFactory(lessonId: String): ViewModelProvider.Factory
+
+    fun starredFlashcardViewModelFactory(): ViewModelProvider.Factory
 
     fun grammarViewModelFactory(lessonId: String): ViewModelProvider.Factory
 
@@ -52,6 +58,15 @@ class DefaultAppContainer(context: Context) : AppContainer {
         }
     }
 
+    override fun dictionaryViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
+        initializer {
+            DictionaryViewModel(
+                courseRepository = courseRepository,
+                ttsSpeaker = ttsSpeaker,
+            )
+        }
+    }
+
     override fun lessonDetailViewModelFactory(lessonId: String): ViewModelProvider.Factory =
         viewModelFactory {
             initializer {
@@ -66,7 +81,18 @@ class DefaultAppContainer(context: Context) : AppContainer {
         viewModelFactory {
             initializer {
                 FlashcardViewModel(
-                    lessonId = lessonId,
+                    deckSource = FlashcardDeckSource.Lesson(lessonId),
+                    courseRepository = courseRepository,
+                    ttsSpeaker = ttsSpeaker,
+                )
+            }
+        }
+
+    override fun starredFlashcardViewModelFactory(): ViewModelProvider.Factory =
+        viewModelFactory {
+            initializer {
+                FlashcardViewModel(
+                    deckSource = FlashcardDeckSource.Starred,
                     courseRepository = courseRepository,
                     ttsSpeaker = ttsSpeaker,
                 )

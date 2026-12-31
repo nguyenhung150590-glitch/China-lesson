@@ -59,6 +59,17 @@ class FakeCourseRepository(
         progressState.update { it.copy(completedExerciseIds = it.completedExerciseIds + exerciseId) }
     }
 
+    override suspend fun toggleStarredVocab(vocabId: String) {
+        progressState.update { current ->
+            val updated = if (vocabId in current.starredVocabIds) {
+                current.starredVocabIds - vocabId
+            } else {
+                current.starredVocabIds + vocabId
+            }
+            current.copy(starredVocabIds = updated)
+        }
+    }
+
     override suspend fun resetProgress() {
         resetCount += 1
         progressState.value = CourseProgress()

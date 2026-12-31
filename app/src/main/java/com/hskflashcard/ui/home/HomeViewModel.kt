@@ -68,6 +68,10 @@ class HomeViewModel(
             )
         }
 
+        val starredVocabCount = course.lessons.sumOf { lesson ->
+            lesson.vocabularies.count { it.id in progress.starredVocabIds }
+        }
+
         return HomeUiState(
             isLoading = false,
             courseLevel = course.level,
@@ -78,6 +82,7 @@ class HomeViewModel(
             totalGrammarCount = lessonItems.sumOf { it.totalGrammarCount },
             completedExerciseCount = lessonItems.sumOf { it.completedExerciseCount },
             totalExerciseCount = lessonItems.sumOf { it.totalExerciseCount },
+            starredVocabCount = starredVocabCount,
             lessons = lessonItems,
             errorMessage = null,
         )

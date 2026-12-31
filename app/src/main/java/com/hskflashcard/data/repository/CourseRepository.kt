@@ -22,6 +22,8 @@ interface CourseRepository {
 
     suspend fun markExerciseCompleted(exerciseId: String)
 
+    suspend fun toggleStarredVocab(vocabId: String)
+
     suspend fun resetProgress()
 }
 
@@ -60,6 +62,10 @@ class DefaultCourseRepository(
 
     override suspend fun markExerciseCompleted(exerciseId: String) {
         progressStorage.markExerciseCompleted(exerciseId)
+    }
+
+    override suspend fun toggleStarredVocab(vocabId: String) {
+        progressStorage.toggleStarredVocab(vocabId)
     }
 
     override suspend fun resetProgress() {

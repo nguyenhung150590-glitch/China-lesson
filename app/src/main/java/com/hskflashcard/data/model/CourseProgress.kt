@@ -4,4 +4,5 @@ data class CourseProgress(
     val learnedVocabIds: Set<String> = emptySet(),
     val understoodGrammarIds: Set<String> = emptySet(),
     val completedExerciseIds: Set<String> = emptySet(),
+    val starredVocabIds: Set<String> = emptySet(),
 )

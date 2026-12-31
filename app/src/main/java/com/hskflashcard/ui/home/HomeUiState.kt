@@ -36,6 +36,7 @@ data class HomeUiState(
     val totalGrammarCount: Int = 0,
     val completedExerciseCount: Int = 0,
     val totalExerciseCount: Int = 0,
+    val starredVocabCount: Int = 0,
     val lessons: List<LessonProgressItem> = emptyList(),
     val errorMessage: String? = null,
 ) {
@@ -49,5 +50,5 @@ data class HomeUiState(
         get() = if (totalItems == 0) 0f else (totalCompletedItems.toFloat() / totalItems).coerceIn(0f, 1f)
 
     val hasAnyProgress: Boolean
-        get() = totalCompletedItems > 0
+        get() = totalCompletedItems > 0 || starredVocabCount > 0
 }

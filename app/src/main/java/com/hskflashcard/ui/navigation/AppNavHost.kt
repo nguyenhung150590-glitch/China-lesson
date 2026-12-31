@@ -12,6 +12,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.hskflashcard.di.AppContainer
+import com.hskflashcard.ui.dictionary.DictionaryScreen
+import com.hskflashcard.ui.dictionary.DictionaryViewModel
 import com.hskflashcard.ui.exercise.SentenceExerciseScreen
 import com.hskflashcard.ui.exercise.SentenceExerciseViewModel
 import com.hskflashcard.ui.flashcard.FlashcardScreen
@@ -45,7 +47,52 @@ fun AppNavHost(
                 onLessonClick = { lessonId ->
                     navController.navigate(Screen.LessonDetail.createRoute(lessonId))
                 },
+                onOpenDictionary = {
+                    navController.navigate(Screen.Dictionary.route)
+                },
                 onResetProgress = viewModel::resetProgress,
+            )
+        }
+
+        composable(route = Screen.Dictionary.route) {
+            val viewModel: DictionaryViewModel = viewModel(
+                factory = appContainer.dictionaryViewModelFactory(),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            DictionaryScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onQueryChange = viewModel::onQueryChange,
+                onClearQuery = viewModel::clearQuery,
+                onFilterChange = viewModel::onFilterChange,
+                onToggleStarred = viewModel::toggleStarred,
+                onSpeakNormal = viewModel::speakNormal,
+                onSpeakSlow = viewModel::speakSlow,
+                onOpenStarredFlashcards = {
+                    navController.navigate(Screen.StarredFlashcard.route)
+                },
+            )
+        }
+
+        composable(route = Screen.StarredFlashcard.route) {
+            val viewModel: FlashcardViewModel = viewModel(
+                key = "flashcard_starred",
+                factory = appContainer.starredFlashcardViewModelFactory(),
+            )
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+            FlashcardScreen(
+                uiState = uiState,
+                onBackClick = { navController.popBackStack() },
+                onToggleFlip = viewModel::toggleFlip,
+                onToggleStar = viewModel::toggleCurrentCardStar,
+                onNotRemembered = viewModel::onNotRemembered,
+                onLearned = viewModel::onLearned,
+                onStartReviewAll = viewModel::startReviewAll,
+                onSpeakWordNormal = viewModel::speakCurrentWordNormal,
+                onSpeakWordSlow = viewModel::speakCurrentWordSlow,
+                onSpeakExample = viewModel::speakCurrentExample,
             )
         }
 
@@ -90,6 +137,7 @@ fun AppNavHost(
                 uiState = uiState,
                 onBackClick = { navController.popBackStack() },
                 onToggleFlip = viewModel::toggleFlip,
+                onToggleStar = viewModel::toggleCurrentCardStar,
                 onNotRemembered = viewModel::onNotRemembered,
                 onLearned = viewModel::onLearned,
                 onStartReviewAll = viewModel::startReviewAll,

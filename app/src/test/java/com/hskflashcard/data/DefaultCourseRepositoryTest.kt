@@ -53,6 +53,17 @@ class DefaultCourseRepositoryTest {
             state.update { it.copy(completedExerciseIds = it.completedExerciseIds + exerciseId) }
         }
 
+        override suspend fun toggleStarredVocab(vocabId: String) {
+            state.update { current ->
+                val updated = if (vocabId in current.starredVocabIds) {
+                    current.starredVocabIds - vocabId
+                } else {
+                    current.starredVocabIds + vocabId
+                }
+                current.copy(starredVocabIds = updated)
+            }
+        }
+
         override suspend fun resetProgress() {
             state.value = CourseProgress()
         }
@@ -108,12 +119,14 @@ class DefaultCourseRepositoryTest {
         repository.markVocabLearned("l2_v1")
         repository.setGrammarUnderstood("l2_g1", true)
         repository.markExerciseCompleted("l2_s1")
+        repository.toggleStarredVocab("l2_v1")
 
         assertEquals(
             CourseProgress(
                 learnedVocabIds = setOf("l2_v1"),
                 understoodGrammarIds = setOf("l2_g1"),
                 completedExerciseIds = setOf("l2_s1"),
+                starredVocabIds = setOf("l2_v1"),
             ),
             repository.progress.first(),
         )
@@ -121,6 +134,10 @@ class DefaultCourseRepositoryTest {
         repository.setGrammarUnderstood("l2_g1", false)
         assertEquals(emptySet<String>(), repository.progress.first().understoodGrammarIds)
 
+        repository.toggleStarredVocab("l2_v1")
+        assertEquals(emptySet<String>(), repository.progress.first().starredVocabIds)
+
+        repository.toggleStarredVocab("l2_v2")
         repository.resetProgress()
         assertEquals(CourseProgress(), repository.progress.first())
     }

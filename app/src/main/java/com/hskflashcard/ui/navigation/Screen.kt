@@ -5,6 +5,10 @@ import android.net.Uri
 sealed class Screen(val route: String) {
     data object Home : Screen("home")
 
+    data object Dictionary : Screen("dictionary")
+
+    data object StarredFlashcard : Screen("flashcard/starred")
+
     data object LessonDetail : Screen("lesson/{$ARG_LESSON_ID}") {
         fun createRoute(lessonId: String): String = "lesson/${Uri.encode(lessonId)}"
     }

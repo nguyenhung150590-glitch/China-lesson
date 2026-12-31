@@ -64,7 +64,38 @@ class ProgressDataStoreTest {
     }
 
     @Test
-    fun resetProgressClearsAllThreeProgressSets() = runTest {
+    fun toggleStarredVocabAddsRemovesAndIsolatesKey() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(
+            scope = backgroundScope,
+            produceFile = { tempFolder.newFile("progress_starred.preferences_pb") },
+        )
+        val storage = ProgressDataStore(dataStore)
+
+        storage.markVocabLearned("l2_v1")
+        storage.toggleStarredVocab("l2_v1")
+        storage.toggleStarredVocab("l3_v2")
+
+        assertEquals(
+            CourseProgress(
+                learnedVocabIds = setOf("l2_v1"),
+                starredVocabIds = setOf("l2_v1", "l3_v2"),
+            ),
+            storage.progress.first(),
+        )
+
+        storage.toggleStarredVocab("l2_v1")
+
+        assertEquals(
+            CourseProgress(
+                learnedVocabIds = setOf("l2_v1"),
+                starredVocabIds = setOf("l3_v2"),
+            ),
+            storage.progress.first(),
+        )
+    }
+
+    @Test
+    fun resetProgressClearsAllFourProgressSets() = runTest {
         val dataStore = PreferenceDataStoreFactory.create(
             scope = backgroundScope,
             produceFile = { tempFolder.newFile("progress_reset.preferences_pb") },
@@ -74,6 +105,7 @@ class ProgressDataStoreTest {
         storage.markVocabLearned("l2_v1")
         storage.setGrammarUnderstood("l2_g1", true)
         storage.markExerciseCompleted("l2_s1")
+        storage.toggleStarredVocab("l2_v2")
 
         storage.resetProgress()
 

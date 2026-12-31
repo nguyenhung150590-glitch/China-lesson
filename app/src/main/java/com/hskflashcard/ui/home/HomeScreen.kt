@@ -18,10 +18,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -52,6 +54,7 @@ import kotlin.math.roundToInt
 fun HomeScreen(
     uiState: HomeUiState,
     onLessonClick: (String) -> Unit,
+    onOpenDictionary: () -> Unit,
     onResetProgress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -78,6 +81,14 @@ fun HomeScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onOpenDictionary) {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = "Tìm kiếm từ điển",
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -156,7 +167,7 @@ fun HomeScreen(
             title = { Text(text = "Đặt lại tiến độ?") },
             text = {
                 Text(
-                    text = "Toàn bộ từ vựng đã thuộc, điểm ngữ pháp đã hiểu và bài tập ghép câu đã hoàn thành sẽ bị xóa để bạn học lại từ đầu.",
+                    text = "Toàn bộ từ vựng đã thuộc, từ khó đã gắn sao, điểm ngữ pháp đã hiểu và bài tập ghép câu đã hoàn thành sẽ bị xóa để bạn học lại từ đầu.",
                 )
             },
             confirmButton = {

@@ -17,6 +17,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,6 +54,7 @@ fun FlashcardScreen(
     uiState: FlashcardUiState,
     onBackClick: () -> Unit,
     onToggleFlip: () -> Unit,
+    onToggleStar: () -> Unit,
     onNotRemembered: () -> Unit,
     onLearned: () -> Unit,
     onStartReviewAll: () -> Unit,
@@ -68,10 +71,10 @@ fun FlashcardScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = if (uiState.lessonNumber > 0) {
-                            "Từ vựng · Bài ${uiState.lessonNumber}"
-                        } else {
-                            "Từ vựng"
+                        text = when {
+                            uiState.isStarredDeck -> "Ôn tập từ khó"
+                            uiState.lessonNumber > 0 -> "Từ vựng · Bài ${uiState.lessonNumber}"
+                            else -> "Từ vựng"
                         },
                     )
                 },
@@ -87,11 +90,36 @@ fun FlashcardScreen(
                     if (!uiState.isLoading &&
                         !uiState.isNotFound &&
                         !uiState.isSessionCompleted &&
-                        uiState.studyMode == FlashcardStudyMode.UNLEARNED_ONLY &&
-                        uiState.learnedCountInLesson > 0
+                        uiState.currentCard != null
                     ) {
-                        TextButton(onClick = onStartReviewAll) {
-                            Text(text = "Ôn tất cả")
+                        // Placed in TopAppBar so bookmark taps never trigger the 3D card flip.
+                        IconButton(onClick = onToggleStar) {
+                            Icon(
+                                imageVector = if (uiState.isCurrentCardStarred) {
+                                    Icons.Rounded.Star
+                                } else {
+                                    Icons.Rounded.StarOutline
+                                },
+                                contentDescription = if (uiState.isCurrentCardStarred) {
+                                    "Bỏ gắn sao"
+                                } else {
+                                    "Gắn sao từ khó"
+                                },
+                                tint = if (uiState.isCurrentCardStarred) {
+                                    extendedColors.warning
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            )
+                        }
+
+                        if (!uiState.isStarredDeck &&
+                            uiState.studyMode == FlashcardStudyMode.UNLEARNED_ONLY &&
+                            uiState.learnedCountInLesson > 0
+                        ) {
+                            TextButton(onClick = onStartReviewAll) {
+                                Text(text = "Ôn tất cả")
+                            }
                         }
                     }
                 },
@@ -182,8 +210,10 @@ fun FlashcardScreen(
 
             uiState.isSessionCompleted -> {
                 FlashcardCompletedContent(
+                    isStarredDeck = uiState.isStarredDeck,
                     learnedCount = uiState.learnedCountInLesson,
                     totalCount = uiState.totalWordsInLesson,
+                    starredCountInCourse = uiState.starredCountInCourse,
                     onReviewAll = onStartReviewAll,
                     onBackClick = onBackClick,
                     modifier = Modifier
@@ -218,10 +248,11 @@ fun FlashcardScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = if (uiState.studyMode == FlashcardStudyMode.UNLEARNED_ONLY) {
-                                    "Đang học từ chưa thuộc"
-                                } else {
-                                    "Chế độ ôn tập tất cả"
+                                text = when {
+                                    uiState.isStarredDeck -> "Đang ôn từ đã gắn sao"
+                                    uiState.studyMode == FlashcardStudyMode.UNLEARNED_ONLY ->
+                                        "Đang học từ chưa thuộc"
+                                    else -> "Chế độ ôn tập tất cả"
                                 },
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
@@ -266,12 +297,29 @@ fun FlashcardScreen(
 
 @Composable
 private fun FlashcardCompletedContent(
+    isStarredDeck: Boolean,
     learnedCount: Int,
     totalCount: Int,
+    starredCountInCourse: Int,
     onReviewAll: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val canReplay = if (isStarredDeck) starredCountInCourse > 0 else totalCount > 0
+    val title = when {
+        isStarredDeck && totalCount == 0 -> "Chưa có từ khó nào"
+        isStarredDeck -> "Hoàn thành ôn tập từ khó!"
+        else -> "Hoàn thành phiên học từ vựng!"
+    }
+    val subtitle = when {
+        isStarredDeck && totalCount == 0 ->
+            "Hãy gắn sao các từ cần lưu ý trong Từ điển hoặc Flashcard để ôn lại tại đây."
+        isStarredDeck ->
+            "Bạn đã ôn xong nhóm từ khó ($learnedCount/$totalCount từ đã thuộc). Có thể ôn lại nếu vẫn còn từ gắn sao."
+        else ->
+            "Bạn đã thuộc $learnedCount/$totalCount từ trong bài này. Có thể ôn lại toàn bộ để ghi nhớ sâu hơn."
+    }
+
     Column(
         modifier = modifier.padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -284,7 +332,11 @@ private fun FlashcardCompletedContent(
             modifier = Modifier.size(88.dp),
         ) {
             Icon(
-                imageVector = Icons.Rounded.EmojiEvents,
+                imageVector = if (isStarredDeck && totalCount == 0) {
+                    Icons.Rounded.StarOutline
+                } else {
+                    Icons.Rounded.EmojiEvents
+                },
                 contentDescription = null,
                 modifier = Modifier.padding(20.dp),
             )
@@ -293,13 +345,13 @@ private fun FlashcardCompletedContent(
         Spacer(modifier = Modifier.height(20.dp))
 
         Text(
-            text = "Hoàn thành phiên học từ vựng!",
+            text = title,
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Bạn đã thuộc $learnedCount/$totalCount từ trong bài này. Có thể ôn lại toàn bộ để ghi nhớ sâu hơn.",
+            text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -307,7 +359,7 @@ private fun FlashcardCompletedContent(
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        if (totalCount > 0) {
+        if (canReplay) {
             Button(
                 onClick = onReviewAll,
                 modifier = Modifier
@@ -320,7 +372,7 @@ private fun FlashcardCompletedContent(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )
-                Text(text = "  Ôn tập tất cả")
+                Text(text = if (isStarredDeck) "  Ôn tập lại" else "  Ôn tập tất cả")
             }
             Spacer(modifier = Modifier.height(12.dp))
         }
@@ -332,7 +384,7 @@ private fun FlashcardCompletedContent(
                 .height(52.dp),
             shape = RoundedCornerShape(16.dp),
         ) {
-            Text(text = "Quay lại bài học")
+            Text(text = if (isStarredDeck) "Quay lại từ điển" else "Quay lại bài học")
         }
     }
 }

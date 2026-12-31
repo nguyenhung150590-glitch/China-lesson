@@ -158,4 +158,81 @@ class FlashcardViewModelTest {
         assertFalse(viewModel.uiState.value.isLoading)
         assertTrue(viewModel.uiState.value.isNotFound)
     }
+
+    @Test
+    fun toggleCurrentCardStarUpdatesBookmarkStateAndPersists() = runTest {
+        val repository = FakeCourseRepository(TestCourseFixtures.sampleCourse)
+        val viewModel = FlashcardViewModel("lesson_2", repository, FakeTtsSpeaker())
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isCurrentCardStarred)
+
+        viewModel.toggleCurrentCardStar()
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isCurrentCardStarred)
+        assertEquals(setOf("l2_v1"), repository.progress.first().starredVocabIds)
+
+        viewModel.toggleCurrentCardStar()
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isCurrentCardStarred)
+        assertTrue(repository.progress.first().starredVocabIds.isEmpty())
+    }
+
+    @Test
+    fun starredDeckLoadsBookmarkedWordsAcrossLessonsAndRefreshesOnReplay() = runTest {
+        val repository = FakeCourseRepository(
+            courseData = TestCourseFixtures.sampleCourse,
+            initialProgress = CourseProgress(
+                learnedVocabIds = setOf("l3_v1"),
+                starredVocabIds = setOf("l2_v2", "l3_v1", "nonexistent"),
+            ),
+        )
+        val viewModel = FlashcardViewModel(
+            deckSource = FlashcardDeckSource.Starred,
+            courseRepository = repository,
+            ttsSpeaker = FakeTtsSpeaker(),
+        )
+        advanceUntilIdle()
+
+        val initial = viewModel.uiState.value
+        assertTrue(initial.isStarredDeck)
+        assertEquals(FlashcardStudyMode.REVIEW_ALL, initial.studyMode)
+        assertEquals(listOf("l2_v2", "l3_v1"), initial.queue.map { it.id })
+        assertEquals(1, initial.learnedCountInLesson)
+        assertEquals(2, initial.totalWordsInLesson)
+        assertEquals(2, initial.starredCountInCourse)
+        assertTrue(initial.isCurrentCardStarred)
+
+        // Unstarring current card updates badge/count without interrupting the active queue.
+        viewModel.toggleCurrentCardStar()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isCurrentCardStarred)
+        assertEquals(1, viewModel.uiState.value.starredCountInCourse)
+        assertEquals(listOf("l2_v2", "l3_v1"), viewModel.uiState.value.queue.map { it.id })
+
+        // Replaying refreshes the queue from remaining starred words.
+        viewModel.startReviewAll()
+        advanceUntilIdle()
+        assertEquals(listOf("l3_v1"), viewModel.uiState.value.queue.map { it.id })
+        assertEquals(1, viewModel.uiState.value.totalWordsInLesson)
+    }
+
+    @Test
+    fun starredDeckHandlesEmptyBookmarksCleanly() = runTest {
+        val viewModel = FlashcardViewModel(
+            deckSource = FlashcardDeckSource.Starred,
+            courseRepository = FakeCourseRepository(TestCourseFixtures.sampleCourse),
+            ttsSpeaker = FakeTtsSpeaker(),
+        )
+        advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertTrue(state.isStarredDeck)
+        assertTrue(state.isSessionCompleted)
+        assertEquals(0, state.totalWordsInLesson)
+        assertEquals(0, state.starredCountInCourse)
+        assertNull(state.currentCard)
+    }
 }
